@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-950 text-slate-100">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeuroScan AI | Brain Tumor Detection</title>
+    
+    <!-- Google Fonts: Inter & Outfit -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS (via CDN for rapid styling) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Chart.js for data visualization -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Custom Glassmorphism Styling -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        outfit: ['Outfit', 'sans-serif'],
+                    },
+                }
+            }
+        }
+    </script>
+</head>
+<body class="flex flex-col min-h-screen bg-gradient-to-br from-slate-950 via-slate-900 to-indigo-950 text-slate-200">
+    
+    <!-- Dynamic Glowing Accents -->
+    <div class="fixed top-[-10%] left-[-10%] w-[50%] h-[50%] rounded-full bg-blue-500/10 blur-[120px] pointer-events-none"></div>
+    <div class="fixed bottom-[-10%] right-[-10%] w-[50%] h-[50%] rounded-full bg-purple-500/10 blur-[120px] pointer-events-none"></div>
+
+    <!-- Navigation Header -->
+    <header class="sticky top-0 z-50 w-full border-b border-slate-800/80 bg-slate-950/70 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center space-x-3">
+                <div class="h-10 w-10 rounded-xl bg-gradient-to-tr from-blue-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-indigo-500/20">
+                    <i class="fa-solid fa-brain text-white text-xl animate-pulse"></i>
+                </div>
+                <div>
+                    <span class="font-outfit font-extrabold text-xl tracking-tight bg-gradient-to-r from-white via-slate-200 to-blue-400 bg-clip-text text-transparent">NeuroScan AI</span>
+                    <span class="block text-[10px] text-blue-400 font-mono tracking-widest uppercase">MRI Diagnoses</span>
+                </div>
+            </div>
+            
+            {% if session.user_id %}
+            <nav class="hidden md:flex space-x-1">
+                <a href="{{ url_for('scanner') }}" class="px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 {% if request.path == '/scanner' %} bg-white/10 text-white shadow-inner {% else %} text-slate-400 hover:text-white hover:bg-white/5 {% endif %}">
+                    <i class="fa-solid fa-upload mr-2"></i>Scanner
+                </a>
+                <a href="{{ url_for('performance') }}" class="px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 {% if request.path == '/performance' %} bg-white/10 text-white shadow-inner {% else %} text-slate-400 hover:text-white hover:bg-white/5 {% endif %}">
+                    <i class="fa-solid fa-chart-line mr-2"></i>Performance
+                </a>
+                <a href="{{ url_for('scan_logs') }}" class="px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 {% if request.path == '/scan-logs' %} bg-white/10 text-white shadow-inner {% else %} text-slate-400 hover:text-white hover:bg-white/5 {% endif %}">
+                    <i class="fa-solid fa-history mr-2"></i>Scan Logs
+                </a>
+            </nav>
+            
+            <div class="flex items-center space-x-4">
+                <div class="hidden sm:flex items-center space-x-3">
+                    <div class="text-right">
+                        <p class="text-sm font-semibold text-white">{{ session.full_name }}</p>
+                        <p class="text-xs text-slate-400 capitalize">{{ session.role }}</p>
+                    </div>
+                    <div class="w-9 h-9 rounded-full bg-gradient-to-br from-indigo-500 to-blue-600 flex items-center justify-center text-white font-semibold text-sm">
+                        {% if session.role == 'doctor' %}
+                            <i class="fa-solid fa-stethoscope"></i>
+                        {% else %}
+                            <i class="fa-solid fa-user-injured"></i>
+                        {% endif %}
+                    </div>
+                </div>
+                <a href="{{ url_for('logout') }}" class="px-3 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-red-400 hover:bg-red-500/10 transition-all duration-200">
+                    <i class="fa-solid fa-sign-out-alt mr-1"></i>Logout
+                </a>
+            </div>
+            {% else %}
+            <div class="flex items-center space-x-2">
+                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                    <span class="w-1.5 h-1.5 mr-1.5 bg-emerald-400 rounded-full animate-ping"></span>
+                    Model Live
+                </span>
+            </div>
+            {% endif %}
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 relative z-10">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="max-w-7xl mx-auto mb-6 space-y-3">
+                    {% for category, message in messages %}
+                        <div class="rounded-2xl px-4 py-3 text-sm font-medium border shadow-sm {% if category == 'success' %}bg-emerald-500/10 text-emerald-200 border-emerald-500/20{% elif category == 'error' %}bg-rose-500/10 text-rose-200 border-rose-500/20{% elif category == 'warning' %}bg-amber-500/10 text-amber-200 border-amber-500/20{% else %}bg-slate-800/80 text-slate-100 border-slate-700{% endif %}">
+                            {{ message }}
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Footer -->
+    <footer class="border-t border-slate-900 bg-slate-950/80 py-6 text-center text-xs text-slate-500">
+        <div class="max-w-7xl mx-auto px-4 flex flex-col sm:flex-row items-center justify-between space-y-2 sm:space-y-0">
+            <div>
+                <p>&copy; 2026 NeuroScan AI. All rights reserved.</p>
+            </div>
+            <div class="flex space-x-4">
+                <span class="font-mono text-[10px] text-slate-600">VGG16-Transfer-Learning v1.0.0</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Custom Javascript -->
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+</body>
+</html>

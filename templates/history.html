@@ -1,0 +1,160 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="space-y-8">
+    <!-- Header -->
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div>
+            <h1 class="font-outfit font-extrabold text-3xl text-white">
+                MRI <span class="bg-gradient-to-r from-blue-400 to-indigo-400 bg-clip-text text-transparent">Scan Logs</span>
+            </h1>
+            <p class="text-slate-400 text-sm">Database registry of all previously executed neural predictions.</p>
+        </div>
+        
+        <div class="flex items-center space-x-3">
+            <span class="inline-flex items-center px-3 py-1 rounded-lg bg-slate-900 border border-slate-800 text-xs text-slate-300">
+                <i class="fa-solid fa-database mr-2 text-indigo-400"></i>
+                SQLite Database Logs
+            </span>
+        </div>
+    </div>
+
+    <!-- Summary Metrics -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-6">
+        <div class="glass-panel p-5 rounded-xl flex items-center space-x-4">
+            <div class="h-12 w-12 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-400 border border-blue-500/20">
+                <i class="fa-solid fa-list-check text-xl"></i>
+            </div>
+            <div>
+                <span class="text-xs text-slate-500 font-semibold block uppercase">Total Scans Ran</span>
+                <span class="text-2xl font-bold font-outfit text-white">{{ history|length }}</span>
+            </div>
+        </div>
+
+        <div class="glass-panel p-5 rounded-xl flex items-center space-x-4">
+            <div class="h-12 w-12 rounded-lg bg-purple-500/10 flex items-center justify-center text-purple-400 border border-purple-500/20">
+                <i class="fa-solid fa-crosshairs text-xl"></i>
+            </div>
+            <div>
+                <span class="text-xs text-slate-500 font-semibold block uppercase">Avg Confidence</span>
+                <span class="text-2xl font-bold font-outfit text-white">
+                    {% if history %}
+                        {% set total_conf = namespace(value=0) %}
+                        {% for item in history %}
+                            {% set total_conf.value = total_conf.value + item.confidence %}
+                        {% endfor %}
+                        {{ "%.1f"|format((total_conf.value / history|length) * 100) }}%
+                    {% else %}
+                        N/A
+                    {% endif %}
+                </span>
+            </div>
+        </div>
+
+        <div class="glass-panel p-5 rounded-xl flex items-center space-x-4">
+            <div class="h-12 w-12 rounded-lg bg-emerald-500/10 flex items-center justify-center text-emerald-400 border border-emerald-500/20">
+                <i class="fa-solid fa-heart-pulse text-xl"></i>
+            </div>
+            <div>
+                <span class="text-xs text-slate-500 font-semibold block uppercase">System Status</span>
+                <span class="text-lg font-bold font-outfit text-emerald-400 flex items-center gap-1.5 mt-0.5">
+                    <span class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></span>
+                    Operational
+                </span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Table -->
+    <div class="glass-panel rounded-2xl overflow-hidden">
+        <div class="px-6 py-4 border-b border-slate-800 bg-slate-900/30 flex justify-between items-center">
+            <h3 class="font-outfit font-bold text-slate-200">Historical Records</h3>
+            <span class="text-xs text-slate-500 font-mono">Showing latest {{ history|length }} entries</span>
+        </div>
+        
+        <div class="overflow-x-auto">
+            {% if history %}
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="border-b border-slate-800 text-xs font-semibold text-slate-500 uppercase bg-slate-900/25">
+                            <th class="px-6 py-3">Scan Image</th>
+                            <th class="px-6 py-3">File ID</th>
+                            <th class="px-6 py-3">Classification</th>
+                            <th class="px-6 py-3">Confidence</th>
+                            <th class="px-6 py-3">Date & Time</th>
+                            <th class="px-6 py-3 text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-slate-800/60 text-sm text-slate-300">
+                        {% for record in history %}
+                            <tr class="hover:bg-slate-900/10 transition-colors">
+                                <!-- Thumbnails -->
+                                <td class="px-6 py-4">
+                                    <div class="flex items-center space-x-2">
+                                        <div class="h-10 w-10 rounded-md overflow-hidden border border-slate-800 bg-slate-950 flex-shrink-0">
+                                            <img src="{{ url_for('static', filename='uploads/' + record.filename) }}" alt="MRI Thumbnail" class="object-cover w-full h-full">
+                                        </div>
+                                        {% if record.heatmap_path %}
+                                            <div class="h-10 w-10 rounded-md overflow-hidden border border-slate-800 bg-slate-950 flex-shrink-0">
+                                                <img src="{{ url_for('static', filename='uploads/' + record.heatmap_path) }}" alt="Grad-CAM Thumbnail" class="object-cover w-full h-full">
+                                            </div>
+                                        {% endif %}
+                                    </div>
+                                </td>
+                                
+                                <!-- File Name -->
+                                <td class="px-6 py-4 font-mono text-xs text-slate-400">
+                                    {{ record.filename.split('.')[0] }}
+                                </td>
+                                
+                                <!-- Class -->
+                                <td class="px-6 py-4">
+                                    {% if record.prediction_class == 'glioma' %}
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-red-500/10 text-red-400 border border-red-500/20 font-bold uppercase">Glioma</span>
+                                    {% elif record.prediction_class == 'meningioma' %}
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-amber-500/10 text-amber-400 border border-amber-500/20 font-bold uppercase">Meningioma</span>
+                                    {% elif record.prediction_class == 'pituitary' %}
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-purple-500/10 text-purple-400 border border-purple-500/20 font-bold uppercase">Pituitary</span>
+                                    {% else %}
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold uppercase">No Tumor</span>
+                                    {% endif %}
+                                </td>
+                                
+                                <!-- Confidence -->
+                                <td class="px-6 py-4 font-mono text-xs">
+                                    {{ "%.2f"|format(record.confidence * 100) }}%
+                                </td>
+                                
+                                <!-- Timestamp -->
+                                <td class="px-6 py-4 text-xs text-slate-400">
+                                    {{ record.timestamp }}
+                                </td>
+                                
+                                <!-- Actions -->
+                                <td class="px-6 py-4 text-right text-xs">
+                                    <a href="{{ url_for('static', filename='uploads/' + record.filename) }}" target="_blank" class="text-indigo-400 hover:text-indigo-300 font-semibold transition-colors mr-3">
+                                        <i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>MRI
+                                    </a>
+                                    {% if record.heatmap_path %}
+                                        <a href="{{ url_for('static', filename='uploads/' + record.heatmap_path) }}" target="_blank" class="text-pink-400 hover:text-pink-300 font-semibold transition-colors">
+                                            <i class="fa-solid fa-chart-area mr-1"></i>Grad-CAM
+                                        </a>
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            {% else %}
+                <div class="p-10 text-center space-y-2">
+                    <div class="text-slate-600 text-4xl mb-2">
+                        <i class="fa-solid fa-folder-open"></i>
+                    </div>
+                    <h4 class="font-outfit font-bold text-slate-300">No predictions logged yet</h4>
+                    <p class="text-xs text-slate-500 max-w-sm mx-auto">Upload brain MRIs on the main scanner page to run predictions and populate the SQLite database.</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

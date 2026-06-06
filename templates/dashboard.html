@@ -1,0 +1,295 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="space-y-8">
+    <!-- Header with Tumor-Specific Info -->
+    <div>
+        <div class="flex items-center justify-between">
+            <div>
+                <h1 class="font-outfit font-extrabold text-3xl text-white">
+                    Model <span class="bg-gradient-to-r from-blue-400 to-indigo-400 bg-clip-text text-transparent">Performance & Diagnostics</span>
+                </h1>
+                <p class="text-slate-400 text-sm">Visualizing training history, confusion matrices, and ROC metrics of the VGG16 network.</p>
+            </div>
+            
+            <!-- Tumor Type Badge if prediction exists -->
+            {% if latest_prediction %}
+            <div class="text-right space-y-2">
+                <span class="text-xs text-slate-500 uppercase tracking-wider font-semibold block">Latest Detection</span>
+                {% if latest_prediction.prediction_class == 'glioma' %}
+                    <div class="inline-flex items-center px-4 py-2 rounded-xl bg-red-500/10 text-red-400 border border-red-500/20 font-outfit font-bold text-lg">
+                        <i class="fa-solid fa-circle-exclamation mr-2"></i>Glioma Tumor
+                    </div>
+                {% elif latest_prediction.prediction_class == 'meningioma' %}
+                    <div class="inline-flex items-center px-4 py-2 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20 font-outfit font-bold text-lg">
+                        <i class="fa-solid fa-circle-nodes mr-2"></i>Meningioma Tumor
+                    </div>
+                {% elif latest_prediction.prediction_class == 'pituitary' %}
+                    <div class="inline-flex items-center px-4 py-2 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20 font-outfit font-bold text-lg">
+                        <i class="fa-solid fa-circle-dot mr-2"></i>Pituitary Tumor
+                    </div>
+                {% else %}
+                    <div class="inline-flex items-center px-4 py-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-outfit font-bold text-lg">
+                        <i class="fa-solid fa-shield-halved mr-2"></i>No Tumor Detected
+                    </div>
+                {% endif %}
+                <div class="text-xs text-slate-500 font-mono">Confidence: {{ "%.2f"|format(latest_prediction.confidence * 100) }}%</div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Tumor-Specific Clinical Information -->
+    {% if latest_prediction %}
+    <div class="glass-panel p-6 rounded-2xl space-y-4">
+        <h3 class="font-outfit font-bold text-lg text-white flex items-center">
+            <i class="fa-solid fa-clipboard text-cyan-400 mr-2.5"></i>Tumor-Specific Clinical Information
+        </h3>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {% if latest_prediction.prediction_class == 'glioma' %}
+                <div class="bg-slate-950/60 border border-red-500/20 p-4 rounded-xl space-y-2">
+                    <h4 class="text-red-400 font-bold text-sm flex items-center">
+                        <i class="fa-solid fa-info-circle mr-2"></i>Glioma Characteristics
+                    </h4>
+                    <ul class="text-xs text-slate-300 space-y-1">
+                        <li><strong>Type:</strong> Primary brain tumor from glial cells</li>
+                        <li><strong>Grade:</strong> Can range from Grade I-IV</li>
+                        <li><strong>Location:</strong> Typically infiltrative within brain tissue</li>
+                        <li><strong>Shape:</strong> Irregular, often with surrounding edema</li>
+                        <li><strong>Prognosis:</strong> Depends on grade and histology</li>
+                    </ul>
+                </div>
+                <div class="bg-slate-950/60 border border-red-500/20 p-4 rounded-xl space-y-2">
+                    <h4 class="text-red-400 font-bold text-sm flex items-center">
+                        <i class="fa-solid fa-stethoscope mr-2"></i>Clinical Recommendations
+                    </h4>
+                    <ul class="text-xs text-slate-300 space-y-1">
+                        <li>✓ Urgent neurosurgical consultation</li>
+                        <li>✓ Advanced MRI sequences (DTI, PWI)</li>
+                        <li>✓ Consider biopsy or surgical resection</li>
+                        <li>✓ Oncology referral for adjuvant therapy</li>
+                        <li>✓ Regular follow-up imaging</li>
+                    </ul>
+                </div>
+            {% elif latest_prediction.prediction_class == 'meningioma' %}
+                <div class="bg-slate-950/60 border border-amber-500/20 p-4 rounded-xl space-y-2">
+                    <h4 class="text-amber-400 font-bold text-sm flex items-center">
+                        <i class="fa-solid fa-info-circle mr-2"></i>Meningioma Characteristics
+                    </h4>
+                    <ul class="text-xs text-slate-300 space-y-1">
+                        <li><strong>Type:</strong> Tumor arising from meninges (brain membranes)</li>
+                        <li><strong>Grade:</strong> Usually Grade I (benign)</li>
+                        <li><strong>Location:</strong> Along dural surface, typically well-demarcated</li>
+                        <li><strong>Shape:</strong> Round/ovoid with clear boundaries</li>
+                        <li><strong>Prognosis:</strong> Generally excellent for Grade I</li>
+                    </ul>
+                </div>
+                <div class="bg-slate-950/60 border border-amber-500/20 p-4 rounded-xl space-y-2">
+                    <h4 class="text-amber-400 font-bold text-sm flex items-center">
+                        <i class="fa-solid fa-stethoscope mr-2"></i>Clinical Recommendations
+                    </h4>
+                    <ul class="text-xs text-slate-300 space-y-1">
+                        <li>✓ Neurosurgery evaluation for surgical options</li>
+                        <li>✓ Monitor for growth with serial imaging</li>
+                        <li>✓ Consider observation if asymptomatic</li>
+                        <li>✓ Surgical resection if symptomatic or growing</li>
+                        <li>✓ Radiosurgery alternative if not surgical candidate</li>
+                    </ul>
+                </div>
+            {% elif latest_prediction.prediction_class == 'pituitary' %}
+                <div class="bg-slate-950/60 border border-purple-500/20 p-4 rounded-xl space-y-2">
+                    <h4 class="text-purple-400 font-bold text-sm flex items-center">
+                        <i class="fa-solid fa-info-circle mr-2"></i>Pituitary Tumor Characteristics
+                    </h4>
+                    <ul class="text-xs text-slate-300 space-y-1">
+                        <li><strong>Type:</strong> Adenoma arising in pituitary gland</li>
+                        <li><strong>Grade:</strong> Usually benign adenomas</li>
+                        <li><strong>Location:</strong> Base of skull, sella turcica region</li>
+                        <li><strong>Shape:</strong> Well-defined, usually below third ventricle</li>
+                        <li><strong>Functional:</strong> May be hormone-secreting or non-functional</li>
+                    </ul>
+                </div>
+                <div class="bg-slate-950/60 border border-purple-500/20 p-4 rounded-xl space-y-2">
+                    <h4 class="text-purple-400 font-bold text-sm flex items-center">
+                        <i class="fa-solid fa-stethoscope mr-2"></i>Clinical Recommendations
+                    </h4>
+                    <ul class="text-xs text-slate-300 space-y-1">
+                        <li>✓ Endocrinology and neuroendocrinology workup</li>
+                        <li>✓ Pituitary hormone levels assessment</li>
+                        <li>✓ Visual field and neuro-ophthalmology evaluation</li>
+                        <li>✓ Conservative management or surgery based on size/symptoms</li>
+                        <li>✓ Long-term surveillance imaging</li>
+                    </ul>
+                </div>
+            {% else %}
+                <div class="bg-slate-950/60 border border-emerald-500/20 p-4 rounded-xl space-y-2">
+                    <h4 class="text-emerald-400 font-bold text-sm flex items-center">
+                        <i class="fa-solid fa-info-circle mr-2"></i>Normal Brain Scan
+                    </h4>
+                    <ul class="text-xs text-slate-300 space-y-1">
+                        <li><strong>Status:</strong> No abnormal space-occupying lesions detected</li>
+                        <li><strong>Symmetry:</strong> Brain tissue appears symmetrical</li>
+                        <li><strong>Ventricles:</strong> Normal size and configuration</li>
+                        <li><strong>Vasculature:</strong> No significant abnormalities</li>
+                        <li><strong>Margins:</strong> All tissue margins appear normal</li>
+                    </ul>
+                </div>
+                <div class="bg-slate-950/60 border border-emerald-500/20 p-4 rounded-xl space-y-2">
+                    <h4 class="text-emerald-400 font-bold text-sm flex items-center">
+                        <i class="fa-solid fa-check-circle mr-2"></i>Clinical Recommendations
+                    </h4>
+                    <ul class="text-xs text-slate-300 space-y-1">
+                        <li>✓ Continue regular health monitoring</li>
+                        <li>✓ No urgent intervention required</li>
+                        <li>✓ Follow up per standard clinical protocols</li>
+                        <li>✓ Report any new neurological symptoms</li>
+                        <li>✓ Periodic imaging as clinically indicated</li>
+                    </ul>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+    {% endif %}
+
+    <!-- Quick Stats Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+        <div class="glass-panel p-5 rounded-xl border-l-4 border-l-blue-500">
+            <span class="text-xs text-slate-500 font-semibold block uppercase">Base Network</span>
+            <span class="text-xl font-bold font-outfit text-white">VGG16</span>
+            <span class="block text-[10px] text-slate-400 font-mono mt-1">Weights: ImageNet (frozen)</span>
+        </div>
+        
+        <div class="glass-panel p-5 rounded-xl border-l-4 border-l-purple-500">
+            <span class="text-xs text-slate-500 font-semibold block uppercase">Dense Classifiers</span>
+            <span class="text-xl font-bold font-outfit text-white">256 Nodes</span>
+            <span class="block text-[10px] text-slate-400 font-mono mt-1">Dropout: 0.5 + L2 Reg</span>
+        </div>
+
+        <div class="glass-panel p-5 rounded-xl border-l-4 border-l-amber-500">
+            <span class="text-xs text-slate-500 font-semibold block uppercase">Learning Rate</span>
+            <span class="text-xl font-bold font-outfit text-white">1e-4</span>
+            <span class="block text-[10px] text-slate-400 font-mono mt-1">Optimizer: Adam</span>
+        </div>
+
+        <div class="glass-panel p-5 rounded-xl border-l-4 border-l-emerald-500">
+            <span class="text-xs text-slate-500 font-semibold block uppercase">Input Dimensions</span>
+            <span class="text-xl font-bold font-outfit text-white">224 × 224 × 3</span>
+            <span class="block text-[10px] text-slate-400 font-mono mt-1">Bilateral + CLAHE applied</span>
+        </div>
+    </div>
+
+    <!-- Visualizations Layout -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- Left Side: Plots (8 columns) -->
+        <div class="lg:col-span-8 space-y-8">
+            <!-- Learning Curves -->
+            <div class="glass-panel p-6 rounded-2xl space-y-4">
+                <h3 class="font-outfit font-bold text-lg text-white flex items-center">
+                    <i class="fa-solid fa-chart-line text-blue-400 mr-2.5"></i>Training & Validation Learning Curves
+                </h3>
+                <div class="aspect-[12/5] w-full rounded-xl bg-slate-950/40 border border-slate-900 overflow-hidden flex items-center justify-center">
+                    {% if plots_exist['history'] %}
+                        <img src="/output/training_history.png" alt="Training History Curves" class="object-contain w-full h-full">
+                    {% else %}
+                        <div class="text-center p-8 space-y-2">
+                            <i class="fa-solid fa-images text-slate-700 text-3xl animate-pulse"></i>
+                            <p class="text-sm text-slate-400 font-medium">Learning curve plot not generated yet</p>
+                            <p class="text-xs text-slate-600">Plots will appear here once the VGG16 model training is executed.</p>
+                        </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Confusion Matrix & ROC side-by-side -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Confusion Matrix -->
+                <div class="glass-panel p-6 rounded-2xl space-y-4">
+                    <h3 class="font-outfit font-bold text-base text-white flex items-center">
+                        <i class="fa-solid fa-table-cells text-purple-400 mr-2.5"></i>Confusion Matrix
+                    </h3>
+                    <div class="aspect-square w-full rounded-xl bg-slate-950/40 border border-slate-900 overflow-hidden flex items-center justify-center">
+                        {% if plots_exist['confusion'] %}
+                            <img src="/output/confusion_matrix.png" alt="Confusion Matrix" class="object-contain w-full h-full p-2">
+                        {% else %}
+                            <div class="text-center p-6 space-y-2">
+                                <i class="fa-solid fa-border-all text-slate-700 text-2xl animate-pulse"></i>
+                                <p class="text-xs text-slate-400 font-medium">Confusion matrix plot not generated</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+
+                <!-- ROC Curves -->
+                <div class="glass-panel p-6 rounded-2xl space-y-4">
+                    <h3 class="font-outfit font-bold text-base text-white flex items-center">
+                        <i class="fa-solid fa-circle-nodes text-emerald-400 mr-2.5"></i>Receiver Operating Characteristic (ROC)
+                    </h3>
+                    <div class="aspect-square w-full rounded-xl bg-slate-950/40 border border-slate-900 overflow-hidden flex items-center justify-center">
+                        {% if plots_exist['roc'] %}
+                            <img src="/output/roc_curve.png" alt="ROC Curves" class="object-contain w-full h-full p-2">
+                        {% else %}
+                            <div class="text-center p-6 space-y-2">
+                                <i class="fa-solid fa-chart-area text-slate-700 text-2xl animate-pulse"></i>
+                                <p class="text-xs text-slate-400 font-medium">ROC Curve plot not generated</p>
+                            </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right Side: Model details / explanations (4 columns) -->
+        <div class="lg:col-span-4 space-y-6">
+            <!-- Training Log Summary -->
+            <div class="glass-panel p-6 rounded-2xl space-y-4">
+                <h3 class="font-outfit font-bold text-base text-white flex items-center">
+                    <i class="fa-solid fa-receipt text-indigo-400 mr-2.5"></i>Classification Metrics
+                </h3>
+                
+                <div class="space-y-3 font-mono text-xs">
+                    <div class="bg-slate-950/80 p-4 rounded-xl border border-slate-900/80 overflow-y-auto max-h-[350px]">
+                        {% if classification_report %}
+                            <pre class="text-slate-300 leading-relaxed">{{ classification_report }}</pre>
+                        {% else %}
+                            <p class="text-slate-500 italic">No metrics generated yet. Run the evaluation script (`evaluate.py`) to compile validation logs.</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Preprocessing Breakdown -->
+            <div class="glass-panel p-6 rounded-2xl space-y-4">
+                <h3 class="font-outfit font-bold text-base text-white flex items-center">
+                    <i class="fa-solid fa-sliders text-amber-400 mr-2.5"></i>Preprocessing Pipelines
+                </h3>
+                
+                <ul class="space-y-3 text-xs text-slate-400">
+                    <li class="flex items-start">
+                        <i class="fa-solid fa-circle-check text-blue-500 mr-2 mt-0.5"></i>
+                        <div>
+                            <strong class="text-slate-200 block">Bilateral Noise Filter</strong>
+                            Smooths flat tissue textures while retaining sharp tumor borders/boundaries.
+                        </div>
+                    </li>
+                    <li class="flex items-start">
+                        <i class="fa-solid fa-circle-check text-blue-500 mr-2 mt-0.5"></i>
+                        <div>
+                            <strong class="text-slate-200 block">LAB CLAHE Contrast</strong>
+                            Enhances the luminance channel locally, intensifying hidden soft tissue details.
+                        </div>
+                    </li>
+                    <li class="flex items-start">
+                        <i class="fa-solid fa-circle-check text-blue-500 mr-2 mt-0.5"></i>
+                        <div>
+                            <strong class="text-slate-200 block">Data Augmentation</strong>
+                            Applies random rotations, shifts, and zooms to generalize the CNN and mitigate overfitting.
+                        </div>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

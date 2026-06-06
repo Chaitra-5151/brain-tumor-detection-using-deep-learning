@@ -1,0 +1,11 @@
+tensorflow>=2.10.0
+opencv-python
+numpy
+pandas
+matplotlib
+scikit-learn
+seaborn
+flask
+pillow
+jinja2
+werkzeug
