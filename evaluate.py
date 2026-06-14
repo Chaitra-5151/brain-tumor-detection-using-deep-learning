@@ -1,4 +1,5 @@
 import os
+import json
 import numpy as np
 import matplotlib.pyplot as plt
 import seaborn as sns
@@ -14,7 +15,7 @@ from keras_compat import load_model_compat
 logger = get_logger("evaluate")
 
 def evaluate():
-    """Evaluates the trained model on the validation dataset and generates performance plots."""
+    """Evaluates the trained model on the validation dataset and generates performance plots/logs."""
     try:
         logger.info("Starting model evaluation...")
         
@@ -59,6 +60,9 @@ def evaluate():
         
         # 7. Generate and save ROC Curve
         save_roc_curve(y_true, y_pred_probs)
+        
+        # 8. CDSS Expansion: Compute and save class-specific metrics in JSON
+        save_class_metrics_json(y_true, y_pred, y_pred_probs)
         
         logger.info("Model evaluation completed successfully.")
         
@@ -136,6 +140,57 @@ def save_roc_curve(y_true, y_pred_probs):
         
     except Exception as e:
         logger.error("Failed to save ROC curve: %s", str(e), exc_info=True)
+
+def save_class_metrics_json(y_true, y_pred, y_pred_probs):
+    """Computes and saves per-class binary metrics to JSON for interactive dashboards."""
+    try:
+        logger.info("Computing per-class binary metrics for JSON export...")
+        y_true_binarized = label_binarize(y_true, classes=[0, 1, 2, 3])
+        
+        metrics_dict = {}
+        for c in range(config.NUM_CLASSES):
+            class_name = config.CLASS_NAMES[c]
+            
+            # Binary target vectors
+            y_true_binary = (y_true == c).astype(int)
+            y_pred_binary = (y_pred == c).astype(int)
+            
+            # Confusion matrix
+            cm = confusion_matrix(y_true_binary, y_pred_binary, labels=[0, 1])
+            tn, fp, fn, tp = [int(x) for x in cm.ravel()]
+            
+            # Precision, Recall, F1
+            precision = float(tp / (tp + fp) if (tp + fp) > 0 else 0.0)
+            recall = float(tp / (tp + fn) if (tp + fn) > 0 else 0.0)
+            f1 = float(2 * precision * recall / (precision + recall) if (precision + recall) > 0 else 0.0)
+            
+            # ROC curve points
+            fpr, tpr, _ = roc_curve(y_true_binarized[:, c], y_pred_probs[:, c])
+            roc_auc = float(auc(fpr, tpr))
+            
+            metrics_dict[class_name] = {
+                "precision": round(precision, 4),
+                "recall": round(recall, 4),
+                "f1_score": round(f1, 4),
+                "confusion_matrix": {
+                    "tn": tn,
+                    "fp": fp,
+                    "fn": fn,
+                    "tp": tp
+                },
+                "roc_curve": {
+                    "fpr": [float(x) for x in fpr],
+                    "tpr": [float(x) for x in tpr],
+                    "auc": round(roc_auc, 4)
+                }
+            }
+            
+        json_path = os.path.join(config.OUTPUT_DIR, "class_metrics.json")
+        with open(json_path, "w", encoding="utf-8") as f:
+            json.dump(metrics_dict, f, indent=4)
+        logger.info("Successfully exported class-specific metrics JSON to %s", json_path)
+    except Exception as e:
+        logger.error("Failed to save class metrics JSON: %s", str(e), exc_info=True)
 
 if __name__ == "__main__":
     evaluate()

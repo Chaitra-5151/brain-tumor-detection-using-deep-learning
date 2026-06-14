@@ -2,6 +2,8 @@ venv/
 venv\
 .venv/
 .venv\
+.venv-2/
+.venv-2\
 __pycache__/
 *.pyc
 *.pyo

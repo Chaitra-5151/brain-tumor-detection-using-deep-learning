@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="space-y-8">
+    <!-- Header -->
+    <div class="border-b border-slate-800 pb-5">
+        <h1 class="font-outfit font-extrabold text-3xl text-white">
+            Model Developer <span class="bg-gradient-to-r from-blue-400 to-indigo-400 bg-clip-text text-transparent">Evaluation Metrics</span>
+        </h1>
+        <p class="text-slate-400 text-sm">Offline training logs, base VGG16 loss/accuracy history curves, and overall model classification benchmarks.</p>
+    </div>
+
+    <!-- Main Grid: VGG16 Learning Curves -->
+    <div class="glass-panel p-6 sm:p-8 rounded-2xl space-y-6">
+        <h3 class="font-outfit font-bold text-lg text-white flex items-center">
+            <i class="fa-solid fa-history text-indigo-400 mr-2.5"></i>VGG16 Transfer-Learning History (Loss & Accuracy)
+        </h3>
+        
+        <div class="grid grid-cols-1 gap-6">
+            <div class="bg-slate-950/40 p-4 rounded-xl border border-slate-900/60 overflow-hidden flex items-center justify-center">
+                {% if plots_exist['history'] %}
+                    <img src="/output/training_history.png" alt="Training History Curves" class="object-contain max-h-[450px] w-full rounded-lg">
+                {% else %}
+                    <div class="text-center p-12 space-y-2">
+                        <i class="fa-solid fa-images text-slate-700 text-4xl animate-pulse"></i>
+                        <p class="text-sm text-slate-400 font-medium">Training history plot not found</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Binary/Multi-Class Confusion Matrix & ROC Curves side-by-side -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+        <!-- Confusion Matrix Plot -->
+        <div class="glass-panel p-6 rounded-2xl space-y-4">
+            <h3 class="font-outfit font-bold text-base text-white flex items-center">
+                <i class="fa-solid fa-table-cells text-purple-400 mr-2.5"></i>Multi-Class Confusion Matrix
+            </h3>
+            <div class="bg-slate-950/40 p-4 rounded-xl border border-slate-900/60 overflow-hidden flex items-center justify-center aspect-square max-h-[400px] mx-auto">
+                {% if plots_exist['confusion'] %}
+                    <img src="/output/confusion_matrix.png" alt="Confusion Matrix" class="object-contain w-full h-full rounded-lg">
+                {% else %}
+                    <div class="text-center p-12 space-y-2">
+                        <i class="fa-solid fa-table text-slate-700 text-4xl animate-pulse"></i>
+                        <p class="text-sm text-slate-400 font-medium">Confusion matrix plot not found</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- ROC Curve Plot -->
+        <div class="glass-panel p-6 rounded-2xl space-y-4">
+            <h3 class="font-outfit font-bold text-base text-white flex items-center">
+                <i class="fa-solid fa-circle-nodes text-blue-400 mr-2.5"></i>ROC Curves (OVR Analysis)
+            </h3>
+            <div class="bg-slate-950/40 p-4 rounded-xl border border-slate-900/60 overflow-hidden flex items-center justify-center aspect-square max-h-[400px] mx-auto">
+                {% if plots_exist['roc'] %}
+                    <img src="/output/roc_curve.png" alt="ROC Curves" class="object-contain w-full h-full rounded-lg">
+                {% else %}
+                    <div class="text-center p-12 space-y-2">
+                        <i class="fa-solid fa-chart-line text-slate-700 text-4xl animate-pulse"></i>
+                        <p class="text-sm text-slate-400 font-medium">ROC curve plot not found</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Classification Report Text Block -->
+    <div class="glass-panel p-6 sm:p-8 rounded-2xl space-y-4">
+        <h3 class="font-outfit font-bold text-lg text-white flex items-center border-b border-slate-800 pb-3">
+            <i class="fa-solid fa-file-text text-emerald-400 mr-3"></i>Detailed Classification Report
+        </h3>
+        <div class="bg-slate-950/80 rounded-xl border border-slate-900 p-6 overflow-x-auto shadow-inner">
+            {% if classification_report %}
+                <pre class="font-mono text-sm text-emerald-400/90 leading-relaxed whitespace-pre">{{ classification_report }}</pre>
+            {% else %}
+                <div class="text-center py-6 text-slate-500">
+                    <i class="fa-solid fa-ban text-2xl mb-2"></i>
+                    <p class="text-xs">No classification report text file available</p>
+                </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+{% endblock %}

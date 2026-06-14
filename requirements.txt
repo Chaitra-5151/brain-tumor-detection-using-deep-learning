@@ -8,4 +8,6 @@ seaborn
 flask
 pillow
 jinja2
+reportlab
+
 werkzeug

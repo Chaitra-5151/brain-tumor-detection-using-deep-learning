@@ -3,23 +3,24 @@ document.addEventListener('DOMContentLoaded', () => {
     const dropZone = document.getElementById('drop-zone');
     const fileInput = document.getElementById('file-input');
     const fileSelectBtn = document.getElementById('file-select-btn');
-    const fileInfo = document.getElementById('file-info');
-    const selectedFilename = document.getElementById('selected-filename');
-    const uploadPrompt = document.getElementById('upload-prompt');
     const scannerForm = document.getElementById('scanner-form');
     const loaderOverlay = document.getElementById('loader-overlay');
     
-    if (dropZone && fileInput) {
-        // Trigger file input click
+    if (dropZone && fileInput && scannerForm) {
+        // Trigger file input click when dropzone or select button is clicked
         if (fileSelectBtn) {
             fileSelectBtn.addEventListener('click', (e) => {
                 e.preventDefault();
+                e.stopPropagation();
                 fileInput.click();
             });
         }
         
-        dropZone.addEventListener('click', () => {
-            fileInput.click();
+        dropZone.addEventListener('click', (e) => {
+            // Only click if we didn't click the browse button directly
+            if (e.target !== fileSelectBtn) {
+                fileInput.click();
+            }
         });
 
         // Highlight drop zone on drag events
@@ -39,56 +40,85 @@ document.addEventListener('DOMContentLoaded', () => {
             }, false);
         });
 
-        // Handle dropped files
+        // Handle dropped files and auto-submit
         dropZone.addEventListener('drop', (e) => {
             const dt = e.dataTransfer;
             const files = dt.files;
             if (files.length > 0) {
                 fileInput.files = files;
-                updateFileInfo(files[0].name);
+                autoSubmitForm();
             }
         });
 
-        // Handle selected files
+        // Handle selected files and auto-submit
         fileInput.addEventListener('change', () => {
             if (fileInput.files.length > 0) {
-                updateFileInfo(fileInput.files[0].name);
+                autoSubmitForm();
             }
         });
     }
 
-    function updateFileInfo(name) {
-        if (selectedFilename && fileInfo && uploadPrompt) {
-            selectedFilename.textContent = name;
-            fileInfo.classList.remove('hidden');
-            uploadPrompt.classList.add('hidden');
+    function autoSubmitForm() {
+        if (scannerForm && loaderOverlay) {
+            // Show loader overlay
+            loaderOverlay.classList.remove('hidden');
+            loaderOverlay.classList.add('flex');
+            // Submit form
+            scannerForm.submit();
         }
     }
 
-    // 2. Show Loader on Form Submission
-    if (scannerForm && loaderOverlay) {
-        scannerForm.addEventListener('submit', () => {
-            loaderOverlay.classList.remove('hidden');
-            loaderOverlay.classList.add('flex');
+    // 2. Diagnostic Modal Interactions
+    const diagnosticModal = document.getElementById('diagnostic-modal');
+    const closeBtn = document.getElementById('modal-close-btn');
+    const closeActionBtn = document.getElementById('modal-close-action-btn');
+
+    function closeModal() {
+        if (diagnosticModal) {
+            diagnosticModal.classList.add('hidden');
+            // Remove prediction from URL if any, or reload cleanly to clear predictions
+            window.location.href = window.location.pathname;
+        }
+    }
+
+    if (diagnosticModal) {
+        if (closeBtn) closeBtn.addEventListener('click', closeModal);
+        if (closeActionBtn) closeActionBtn.addEventListener('click', closeModal);
+        
+        // Close modal when clicking outside the card
+        diagnosticModal.addEventListener('click', (e) => {
+            if (e.target === diagnosticModal) {
+                closeModal();
+            }
         });
     }
 
-    // 3. Grad-CAM Comparison View Toggle (Original vs. Overlay)
-    const toggleGradcam = document.getElementById('toggle-gradcam');
-    const originalImage = document.getElementById('mri-original');
-    const heatmapImage = document.getElementById('mri-heatmap');
+    // 3. Grad-CAM Cross-Fade Toggle (Modal view)
+    const btnShowOriginal = document.getElementById('btn-show-original');
+    const btnShowHeatmap = document.getElementById('btn-show-heatmap');
+    const modalMriOriginal = document.getElementById('modal-mri-original');
+    const modalMriHeatmap = document.getElementById('modal-mri-heatmap');
 
-    if (toggleGradcam && originalImage && heatmapImage) {
-        toggleGradcam.addEventListener('change', () => {
-            if (toggleGradcam.checked) {
-                // Show Heatmap
-                originalImage.classList.add('hidden');
-                heatmapImage.classList.remove('hidden');
-            } else {
-                // Show Original
-                originalImage.classList.remove('hidden');
-                heatmapImage.classList.add('hidden');
-            }
+    if (btnShowOriginal && btnShowHeatmap && modalMriOriginal && modalMriHeatmap) {
+        
+        btnShowOriginal.addEventListener('click', () => {
+            // Button Styles
+            btnShowOriginal.className = "px-3 py-1 text-[10px] font-bold rounded-lg bg-white text-slate-800 shadow-sm transition-all";
+            btnShowHeatmap.className = "px-3 py-1 text-[10px] font-bold rounded-lg text-slate-400 hover:text-slate-700 transition-all";
+            
+            // Image Opacities (Cross-fade)
+            modalMriOriginal.classList.replace('opacity-0', 'opacity-100');
+            modalMriHeatmap.classList.replace('opacity-100', 'opacity-0');
+        });
+
+        btnShowHeatmap.addEventListener('click', () => {
+            // Button Styles
+            btnShowHeatmap.className = "px-3 py-1 text-[10px] font-bold rounded-lg bg-white text-slate-800 shadow-sm transition-all";
+            btnShowOriginal.className = "px-3 py-1 text-[10px] font-bold rounded-lg text-slate-400 hover:text-slate-700 transition-all";
+            
+            // Image Opacities (Cross-fade)
+            modalMriOriginal.classList.replace('opacity-100', 'opacity-0');
+            modalMriHeatmap.classList.replace('opacity-0', 'opacity-100');
         });
     }
 });

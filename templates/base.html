@@ -60,7 +60,10 @@
                     <i class="fa-solid fa-upload mr-2"></i>Scanner
                 </a>
                 <a href="{{ url_for('performance') }}" class="px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 {% if request.path == '/performance' %} bg-white/10 text-white shadow-inner {% else %} text-slate-400 hover:text-white hover:bg-white/5 {% endif %}">
-                    <i class="fa-solid fa-chart-line mr-2"></i>Performance
+                    <i class="fa-solid fa-chart-line mr-2"></i>Clinical Dashboard
+                </a>
+                <a href="{{ url_for('developer_metrics') }}" class="px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 {% if request.path == '/developer-metrics' %} bg-white/10 text-white shadow-inner {% else %} text-slate-400 hover:text-white hover:bg-white/5 {% endif %}">
+                    <i class="fa-solid fa-gears mr-2"></i>Dev Metrics
                 </a>
                 <a href="{{ url_for('scan_logs') }}" class="px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200 {% if request.path == '/scan-logs' %} bg-white/10 text-white shadow-inner {% else %} text-slate-400 hover:text-white hover:bg-white/5 {% endif %}">
                     <i class="fa-solid fa-history mr-2"></i>Scan Logs

@@ -27,16 +27,16 @@
     text-shadow: 0 0 12px rgba(139, 92, 246, 0.5);
 }
 
-/* File Upload Area Styling */
+/* File Upload Area Styling (Dribbble Upload Card) */
 .upload-zone {
-    border: 2px dashed rgba(99, 102, 241, 0.3);
-    transition: all 0.2s ease-in-out;
+    border: 2.5px dashed rgba(59, 130, 246, 0.25);
+    transition: all 0.3s ease-in-out;
 }
 
-.upload-zone.dragover {
-    border-color: #3b82f6;
-    background: rgba(59, 130, 246, 0.1);
-    box-shadow: 0 0 20px rgba(59, 130, 246, 0.2) inset;
+.upload-zone:hover, .upload-zone.dragover {
+    border-color: #2563eb;
+    background: rgba(37, 99, 235, 0.04);
+    box-shadow: 0 0 16px rgba(37, 99, 235, 0.06) inset;
 }
 
 /* Custom Scrollbar */
@@ -46,16 +46,16 @@
 }
 
 ::-webkit-scrollbar-track {
-    background: rgba(15, 23, 42, 0.8);
+    background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-    background: rgba(99, 102, 241, 0.3);
-    border-radius: 3px;
+    background: rgba(100, 116, 139, 0.2);
+    border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-    background: rgba(99, 102, 241, 0.6);
+    background: rgba(59, 130, 246, 0.5);
 }
 
 /* Slow Pulse Effect */
@@ -86,4 +86,59 @@
 
 .btn-primary:active {
     transform: translateY(0);
+}
+
+/* Animations for Modal Overlay */
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes scaleUp {
+    from { transform: scale(0.95); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+}
+
+.animate-fade-in {
+    animation: fadeIn 0.25s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+.animate-scale-up {
+    animation: scaleUp 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+}
+
+/* Print Styles for Diagnostic Report */
+@media print {
+    /* Hide everything on the page */
+    body * {
+        visibility: hidden !important;
+    }
+    
+    /* Reveal only the modal contents */
+    #diagnostic-modal, #diagnostic-modal * {
+        visibility: visible !important;
+    }
+    
+    #diagnostic-modal {
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-shadow: none !important;
+        background: white !important;
+        color: black !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        border: none !important;
+    }
+    
+    /* Hide close buttons and modal footer actions */
+    #modal-close-btn, 
+    #modal-close-action-btn, 
+    .bg-slate-50.border-t, 
+    button, 
+    #diagnostic-modal .px-6.py-4 {
+        display: none !important;
+    }
 }

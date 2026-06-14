@@ -1,295 +1,335 @@
 {% extends 'base.html' %}
 
 {% block content %}
+<!-- Include Plotly.js -->
+<script src="https://cdn.plot.ly/plotly-2.24.1.min.js"></script>
+
 <div class="space-y-8">
-    <!-- Header with Tumor-Specific Info -->
-    <div>
-        <div class="flex items-center justify-between">
+    {% if not latest_prediction %}
+    <!-- Empty State when no scans have been performed -->
+    <div class="glass-panel p-12 rounded-[2.5rem] text-center space-y-6 max-w-2xl mx-auto my-12 border border-slate-800/80 shadow-2xl relative overflow-hidden">
+        <div class="absolute -top-12 -left-12 w-36 h-36 bg-blue-500/10 rounded-full blur-2xl pointer-events-none"></div>
+        <div class="absolute -bottom-12 -right-12 w-36 h-36 bg-indigo-500/10 rounded-full blur-2xl pointer-events-none"></div>
+        
+        <div class="h-20 w-20 rounded-2xl bg-gradient-to-br from-blue-500/10 to-indigo-500/10 flex items-center justify-center text-blue-400 border border-blue-500/20 mx-auto animate-pulse">
+            <i class="fa-solid fa-folder-open text-4xl"></i>
+        </div>
+        <div class="space-y-2">
+            <h2 class="font-outfit font-extrabold text-2xl text-white">No Patient Registry Logs Found</h2>
+            <p class="text-slate-400 text-sm max-w-md mx-auto leading-relaxed">
+                To access the Clinical Decision Support System (CDSS), please upload a patient brain MRI scan on the Scanner page first.
+            </p>
+        </div>
+        <a href="{{ url_for('scanner') }}" class="inline-block bg-blue-600 hover:bg-blue-750 text-white font-semibold text-sm rounded-xl px-8 py-3.5 transition-all duration-200 shadow-md shadow-blue-500/20">
+            Go to Scanner
+        </a>
+    </div>
+    {% else %}
+    
+    <!-- Header with Patient Metadata -->
+    {% set patient_id = latest_prediction.original_filename.split('_')[0][-6:] if '_' in latest_prediction.original_filename else '1746321' %}
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6 border-b border-slate-800/80 pb-5">
+        <div>
+            <h1 class="font-outfit font-extrabold text-3xl text-white">
+                Clinical Decision <span class="bg-gradient-to-r from-blue-400 to-indigo-400 bg-clip-text text-transparent">Support System (CDSS)</span>
+            </h1>
+            <p class="text-slate-400 text-sm mt-1">Real-time Patient Diagnostic Analysis & Predictive Prognosis Models.</p>
+        </div>
+        
+        <!-- Metadata pills -->
+        <div class="flex flex-wrap items-center gap-3">
+            <div class="bg-slate-950/60 border border-slate-900 rounded-xl px-4 py-2 text-xs text-slate-400 flex items-center gap-2">
+                <span class="font-bold text-slate-500">PATIENT RECIPIENT:</span>
+                <span class="font-mono text-white font-semibold">#NS-{{ patient_id }}</span>
+            </div>
+            <div class="bg-slate-950/60 border border-slate-900 rounded-xl px-4 py-2 text-xs text-slate-400 flex items-center gap-2">
+                <span class="font-bold text-slate-500">SCAN DATE:</span>
+                <span class="font-mono text-white font-semibold">{{ latest_prediction.timestamp }}</span>
+            </div>
+            <a href="{{ url_for('download_report', prediction_id=latest_prediction.id) }}" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs rounded-xl px-4 py-2.5 transition-all duration-200 flex items-center gap-1.5 shadow-md shadow-blue-500/10">
+                <i class="fa-solid fa-file-pdf text-xs"></i> Download PDF Report
+            </a>
+        </div>
+    </div>
+
+    <!-- CDSS Metrics Grid (4 Column Layout) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+        <!-- Card 1: Diagnosis -->
+        <div class="glass-panel p-5 rounded-xl border-l-4 border-l-blue-500 flex items-center space-x-4">
+            <div class="h-10 w-10 rounded-lg bg-blue-500/10 flex items-center justify-center text-blue-400 border border-blue-500/20">
+                <i class="fa-solid fa-stethoscope text-lg"></i>
+            </div>
             <div>
-                <h1 class="font-outfit font-extrabold text-3xl text-white">
-                    Model <span class="bg-gradient-to-r from-blue-400 to-indigo-400 bg-clip-text text-transparent">Performance & Diagnostics</span>
-                </h1>
-                <p class="text-slate-400 text-sm">Visualizing training history, confusion matrices, and ROC metrics of the VGG16 network.</p>
+                <span class="text-[10px] text-slate-500 font-bold block uppercase tracking-wider">Classification Output</span>
+                <span class="text-lg font-extrabold text-white font-outfit uppercase">
+                    {% if latest_prediction.prediction_class == 'notumor' %}
+                        Normal (No Tumor)
+                    {% else %}
+                        {{ latest_prediction.prediction_class }}
+                    {% endif %}
+                </span>
             </div>
-            
-            <!-- Tumor Type Badge if prediction exists -->
-            {% if latest_prediction %}
-            <div class="text-right space-y-2">
-                <span class="text-xs text-slate-500 uppercase tracking-wider font-semibold block">Latest Detection</span>
-                {% if latest_prediction.prediction_class == 'glioma' %}
-                    <div class="inline-flex items-center px-4 py-2 rounded-xl bg-red-500/10 text-red-400 border border-red-500/20 font-outfit font-bold text-lg">
-                        <i class="fa-solid fa-circle-exclamation mr-2"></i>Glioma Tumor
-                    </div>
-                {% elif latest_prediction.prediction_class == 'meningioma' %}
-                    <div class="inline-flex items-center px-4 py-2 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20 font-outfit font-bold text-lg">
-                        <i class="fa-solid fa-circle-nodes mr-2"></i>Meningioma Tumor
-                    </div>
-                {% elif latest_prediction.prediction_class == 'pituitary' %}
-                    <div class="inline-flex items-center px-4 py-2 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20 font-outfit font-bold text-lg">
-                        <i class="fa-solid fa-circle-dot mr-2"></i>Pituitary Tumor
-                    </div>
-                {% else %}
-                    <div class="inline-flex items-center px-4 py-2 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-outfit font-bold text-lg">
-                        <i class="fa-solid fa-shield-halved mr-2"></i>No Tumor Detected
-                    </div>
-                {% endif %}
-                <div class="text-xs text-slate-500 font-mono">Confidence: {{ "%.2f"|format(latest_prediction.confidence * 100) }}%</div>
+        </div>
+
+        <!-- Card 2: Confidence -->
+        <div class="glass-panel p-5 rounded-xl border-l-4 border-l-purple-500 flex items-center space-x-4">
+            <div class="h-10 w-10 rounded-lg bg-purple-500/10 flex items-center justify-center text-purple-400 border border-purple-500/20">
+                <i class="fa-solid fa-crosshairs text-lg"></i>
             </div>
-            {% endif %}
+            <div>
+                <span class="text-[10px] text-slate-500 font-bold block uppercase tracking-wider">Softmax Confidence</span>
+                <span class="text-lg font-bold font-mono text-white">{{ "%.2f"|format(latest_prediction.confidence * 100) }}%</span>
+            </div>
+        </div>
+
+        <!-- Card 3: Tumor Size -->
+        <div class="glass-panel p-5 rounded-xl border-l-4 border-l-cyan-500 flex items-center space-x-4">
+            <div class="h-10 w-10 rounded-lg bg-cyan-500/10 flex items-center justify-center text-cyan-400 border border-cyan-500/20">
+                <i class="fa-solid fa-cube text-lg"></i>
+            </div>
+            <div>
+                <span class="text-[10px] text-slate-500 font-bold block uppercase tracking-wider">Estimated Tumor Size</span>
+                <span class="text-lg font-bold font-mono text-white">
+                    {% if latest_prediction.prediction_class == 'notumor' %}
+                        N/A
+                    {% else %}
+                        {{ latest_prediction.tumor_size_cm2 }} cm² <span class="text-xs text-slate-400 font-normal">({{ latest_prediction.tumor_diameter_mm }} mm)</span>
+                    {% endif %}
+                </span>
+            </div>
+        </div>
+
+        <!-- Card 4: Clinical Risk -->
+        <div class="glass-panel p-5 rounded-xl border-l-4 border-l-amber-500 flex items-center space-x-4">
+            <div class="h-10 w-10 rounded-lg bg-amber-500/10 flex items-center justify-center text-amber-400 border border-amber-500/20">
+                <i class="fa-solid fa-triangle-exclamation text-lg"></i>
+            </div>
+            <div>
+                <span class="text-[10px] text-slate-500 font-bold block uppercase tracking-wider">Clinical Risk Rating</span>
+                <span class="text-sm font-extrabold px-2 py-0.5 rounded-lg font-sans 
+                    {% if latest_prediction.prediction_class == 'glioma' %}
+                        bg-red-500/10 text-red-400 border border-red-500/20
+                    {% elif latest_prediction.prediction_class == 'notumor' %}
+                        bg-emerald-500/10 text-emerald-400 border border-emerald-500/20
+                    {% else %}
+                        bg-amber-500/10 text-amber-400 border border-amber-500/20
+                    {% endif %} block mt-0.5 w-fit">
+                    {{ latest_prediction.risk_level }}
+                </span>
+            </div>
         </div>
     </div>
 
-    <!-- Tumor-Specific Clinical Information -->
-    {% if latest_prediction %}
-    <div class="glass-panel p-6 rounded-2xl space-y-4">
-        <h3 class="font-outfit font-bold text-lg text-white flex items-center">
-            <i class="fa-solid fa-clipboard text-cyan-400 mr-2.5"></i>Tumor-Specific Clinical Information
-        </h3>
-        
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {% if latest_prediction.prediction_class == 'glioma' %}
-                <div class="bg-slate-950/60 border border-red-500/20 p-4 rounded-xl space-y-2">
-                    <h4 class="text-red-400 font-bold text-sm flex items-center">
-                        <i class="fa-solid fa-info-circle mr-2"></i>Glioma Characteristics
-                    </h4>
-                    <ul class="text-xs text-slate-300 space-y-1">
-                        <li><strong>Type:</strong> Primary brain tumor from glial cells</li>
-                        <li><strong>Grade:</strong> Can range from Grade I-IV</li>
-                        <li><strong>Location:</strong> Typically infiltrative within brain tissue</li>
-                        <li><strong>Shape:</strong> Irregular, often with surrounding edema</li>
-                        <li><strong>Prognosis:</strong> Depends on grade and histology</li>
-                    </ul>
-                </div>
-                <div class="bg-slate-950/60 border border-red-500/20 p-4 rounded-xl space-y-2">
-                    <h4 class="text-red-400 font-bold text-sm flex items-center">
-                        <i class="fa-solid fa-stethoscope mr-2"></i>Clinical Recommendations
-                    </h4>
-                    <ul class="text-xs text-slate-300 space-y-1">
-                        <li>✓ Urgent neurosurgical consultation</li>
-                        <li>✓ Advanced MRI sequences (DTI, PWI)</li>
-                        <li>✓ Consider biopsy or surgical resection</li>
-                        <li>✓ Oncology referral for adjuvant therapy</li>
-                        <li>✓ Regular follow-up imaging</li>
-                    </ul>
-                </div>
-            {% elif latest_prediction.prediction_class == 'meningioma' %}
-                <div class="bg-slate-950/60 border border-amber-500/20 p-4 rounded-xl space-y-2">
-                    <h4 class="text-amber-400 font-bold text-sm flex items-center">
-                        <i class="fa-solid fa-info-circle mr-2"></i>Meningioma Characteristics
-                    </h4>
-                    <ul class="text-xs text-slate-300 space-y-1">
-                        <li><strong>Type:</strong> Tumor arising from meninges (brain membranes)</li>
-                        <li><strong>Grade:</strong> Usually Grade I (benign)</li>
-                        <li><strong>Location:</strong> Along dural surface, typically well-demarcated</li>
-                        <li><strong>Shape:</strong> Round/ovoid with clear boundaries</li>
-                        <li><strong>Prognosis:</strong> Generally excellent for Grade I</li>
-                    </ul>
-                </div>
-                <div class="bg-slate-950/60 border border-amber-500/20 p-4 rounded-xl space-y-2">
-                    <h4 class="text-amber-400 font-bold text-sm flex items-center">
-                        <i class="fa-solid fa-stethoscope mr-2"></i>Clinical Recommendations
-                    </h4>
-                    <ul class="text-xs text-slate-300 space-y-1">
-                        <li>✓ Neurosurgery evaluation for surgical options</li>
-                        <li>✓ Monitor for growth with serial imaging</li>
-                        <li>✓ Consider observation if asymptomatic</li>
-                        <li>✓ Surgical resection if symptomatic or growing</li>
-                        <li>✓ Radiosurgery alternative if not surgical candidate</li>
-                    </ul>
-                </div>
-            {% elif latest_prediction.prediction_class == 'pituitary' %}
-                <div class="bg-slate-950/60 border border-purple-500/20 p-4 rounded-xl space-y-2">
-                    <h4 class="text-purple-400 font-bold text-sm flex items-center">
-                        <i class="fa-solid fa-info-circle mr-2"></i>Pituitary Tumor Characteristics
-                    </h4>
-                    <ul class="text-xs text-slate-300 space-y-1">
-                        <li><strong>Type:</strong> Adenoma arising in pituitary gland</li>
-                        <li><strong>Grade:</strong> Usually benign adenomas</li>
-                        <li><strong>Location:</strong> Base of skull, sella turcica region</li>
-                        <li><strong>Shape:</strong> Well-defined, usually below third ventricle</li>
-                        <li><strong>Functional:</strong> May be hormone-secreting or non-functional</li>
-                    </ul>
-                </div>
-                <div class="bg-slate-950/60 border border-purple-500/20 p-4 rounded-xl space-y-2">
-                    <h4 class="text-purple-400 font-bold text-sm flex items-center">
-                        <i class="fa-solid fa-stethoscope mr-2"></i>Clinical Recommendations
-                    </h4>
-                    <ul class="text-xs text-slate-300 space-y-1">
-                        <li>✓ Endocrinology and neuroendocrinology workup</li>
-                        <li>✓ Pituitary hormone levels assessment</li>
-                        <li>✓ Visual field and neuro-ophthalmology evaluation</li>
-                        <li>✓ Conservative management or surgery based on size/symptoms</li>
-                        <li>✓ Long-term surveillance imaging</li>
-                    </ul>
-                </div>
-            {% else %}
-                <div class="bg-slate-950/60 border border-emerald-500/20 p-4 rounded-xl space-y-2">
-                    <h4 class="text-emerald-400 font-bold text-sm flex items-center">
-                        <i class="fa-solid fa-info-circle mr-2"></i>Normal Brain Scan
-                    </h4>
-                    <ul class="text-xs text-slate-300 space-y-1">
-                        <li><strong>Status:</strong> No abnormal space-occupying lesions detected</li>
-                        <li><strong>Symmetry:</strong> Brain tissue appears symmetrical</li>
-                        <li><strong>Ventricles:</strong> Normal size and configuration</li>
-                        <li><strong>Vasculature:</strong> No significant abnormalities</li>
-                        <li><strong>Margins:</strong> All tissue margins appear normal</li>
-                    </ul>
-                </div>
-                <div class="bg-slate-950/60 border border-emerald-500/20 p-4 rounded-xl space-y-2">
-                    <h4 class="text-emerald-400 font-bold text-sm flex items-center">
-                        <i class="fa-solid fa-check-circle mr-2"></i>Clinical Recommendations
-                    </h4>
-                    <ul class="text-xs text-slate-300 space-y-1">
-                        <li>✓ Continue regular health monitoring</li>
-                        <li>✓ No urgent intervention required</li>
-                        <li>✓ Follow up per standard clinical protocols</li>
-                        <li>✓ Report any new neurological symptoms</li>
-                        <li>✓ Periodic imaging as clinically indicated</li>
-                    </ul>
-                </div>
-            {% endif %}
-        </div>
-    </div>
-    {% endif %}
-
-    <!-- Quick Stats Grid -->
-    <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
-        <div class="glass-panel p-5 rounded-xl border-l-4 border-l-blue-500">
-            <span class="text-xs text-slate-500 font-semibold block uppercase">Base Network</span>
-            <span class="text-xl font-bold font-outfit text-white">VGG16</span>
-            <span class="block text-[10px] text-slate-400 font-mono mt-1">Weights: ImageNet (frozen)</span>
-        </div>
-        
-        <div class="glass-panel p-5 rounded-xl border-l-4 border-l-purple-500">
-            <span class="text-xs text-slate-500 font-semibold block uppercase">Dense Classifiers</span>
-            <span class="text-xl font-bold font-outfit text-white">256 Nodes</span>
-            <span class="block text-[10px] text-slate-400 font-mono mt-1">Dropout: 0.5 + L2 Reg</span>
-        </div>
-
-        <div class="glass-panel p-5 rounded-xl border-l-4 border-l-amber-500">
-            <span class="text-xs text-slate-500 font-semibold block uppercase">Learning Rate</span>
-            <span class="text-xl font-bold font-outfit text-white">1e-4</span>
-            <span class="block text-[10px] text-slate-400 font-mono mt-1">Optimizer: Adam</span>
-        </div>
-
-        <div class="glass-panel p-5 rounded-xl border-l-4 border-l-emerald-500">
-            <span class="text-xs text-slate-500 font-semibold block uppercase">Input Dimensions</span>
-            <span class="text-xl font-bold font-outfit text-white">224 × 224 × 3</span>
-            <span class="block text-[10px] text-slate-400 font-mono mt-1">Bilateral + CLAHE applied</span>
-        </div>
-    </div>
-
-    <!-- Visualizations Layout -->
+    <!-- Main Content Section: Left Plates, Right Analytics -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
         
-        <!-- Left Side: Plots (8 columns) -->
-        <div class="lg:col-span-8 space-y-8">
-            <!-- Learning Curves -->
-            <div class="glass-panel p-6 rounded-2xl space-y-4">
-                <h3 class="font-outfit font-bold text-lg text-white flex items-center">
-                    <i class="fa-solid fa-chart-line text-blue-400 mr-2.5"></i>Training & Validation Learning Curves
-                </h3>
-                <div class="aspect-[12/5] w-full rounded-xl bg-slate-950/40 border border-slate-900 overflow-hidden flex items-center justify-center">
-                    {% if plots_exist['history'] %}
-                        <img src="/output/training_history.png" alt="Training History Curves" class="object-contain w-full h-full">
-                    {% else %}
-                        <div class="text-center p-8 space-y-2">
-                            <i class="fa-solid fa-images text-slate-700 text-3xl animate-pulse"></i>
-                            <p class="text-sm text-slate-400 font-medium">Learning curve plot not generated yet</p>
-                            <p class="text-xs text-slate-600">Plots will appear here once the VGG16 model training is executed.</p>
-                        </div>
-                    {% endif %}
+        <!-- Left Column (col-span-5): Patient Imaging Lightbox Plates -->
+        <div class="lg:col-span-5 glass-panel p-6 rounded-2xl flex flex-col space-y-4">
+            <h3 class="font-outfit font-bold text-base text-white flex items-center border-b border-slate-800 pb-3">
+                <i class="fa-solid fa-images text-blue-400 mr-2.5"></i>Spatial Tumor Localization (Grad-CAM)
+            </h3>
+            
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-center justify-center flex-grow py-3">
+                <!-- Original Image -->
+                <div class="flex flex-col items-center space-y-2">
+                    <div class="relative w-full aspect-square rounded-xl overflow-hidden border border-slate-800/80 bg-slate-950 flex items-center justify-center shadow-lg">
+                        <img src="{{ url_for('static', filename='uploads/' + latest_prediction.original_filename) }}" alt="Original Patient MRI" class="object-cover w-full h-full">
+                    </div>
+                    <span class="text-[10px] text-slate-500 font-bold uppercase tracking-wider">Fig A: Enhanced Scan</span>
+                </div>
+                
+                <!-- Grad-CAM Overlay -->
+                <div class="flex flex-col items-center space-y-2">
+                    <div class="relative w-full aspect-square rounded-xl overflow-hidden border border-slate-800/80 bg-slate-950 flex items-center justify-center shadow-lg">
+                        <img src="{{ url_for('static', filename='uploads/' + latest_prediction.heatmap_filename) }}" alt="Grad-CAM Hotspot Scan" class="object-cover w-full h-full">
+                    </div>
+                    <span class="text-[10px] text-slate-500 font-bold uppercase tracking-wider text-blue-400">Fig B: Heatmap Overlay</span>
                 </div>
             </div>
-
-            <!-- Confusion Matrix & ROC side-by-side -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <!-- Confusion Matrix -->
-                <div class="glass-panel p-6 rounded-2xl space-y-4">
-                    <h3 class="font-outfit font-bold text-base text-white flex items-center">
-                        <i class="fa-solid fa-table-cells text-purple-400 mr-2.5"></i>Confusion Matrix
-                    </h3>
-                    <div class="aspect-square w-full rounded-xl bg-slate-950/40 border border-slate-900 overflow-hidden flex items-center justify-center">
-                        {% if plots_exist['confusion'] %}
-                            <img src="/output/confusion_matrix.png" alt="Confusion Matrix" class="object-contain w-full h-full p-2">
-                        {% else %}
-                            <div class="text-center p-6 space-y-2">
-                                <i class="fa-solid fa-border-all text-slate-700 text-2xl animate-pulse"></i>
-                                <p class="text-xs text-slate-400 font-medium">Confusion matrix plot not generated</p>
-                            </div>
-                        {% endif %}
-                    </div>
-                </div>
-
-                <!-- ROC Curves -->
-                <div class="glass-panel p-6 rounded-2xl space-y-4">
-                    <h3 class="font-outfit font-bold text-base text-white flex items-center">
-                        <i class="fa-solid fa-circle-nodes text-emerald-400 mr-2.5"></i>Receiver Operating Characteristic (ROC)
-                    </h3>
-                    <div class="aspect-square w-full rounded-xl bg-slate-950/40 border border-slate-900 overflow-hidden flex items-center justify-center">
-                        {% if plots_exist['roc'] %}
-                            <img src="/output/roc_curve.png" alt="ROC Curves" class="object-contain w-full h-full p-2">
-                        {% else %}
-                            <div class="text-center p-6 space-y-2">
-                                <i class="fa-solid fa-chart-area text-slate-700 text-2xl animate-pulse"></i>
-                                <p class="text-xs text-slate-400 font-medium">ROC Curve plot not generated</p>
-                            </div>
-                        {% endif %}
-                    </div>
-                </div>
+            
+            <div class="bg-slate-950/40 p-4 rounded-xl border border-slate-900 text-[11px] text-slate-400 leading-relaxed">
+                <span class="font-extrabold text-slate-300 block mb-1">LOCALIZATION EXPLANATION:</span>
+                {% if latest_prediction.prediction_class == 'glioma' %}
+                    Active red hot-spots designate hyper-intense infiltrative parenchymal regions typical of glial tissue proliferation.
+                {% elif latest_prediction.prediction_class == 'meningioma' %}
+                    The hot-spot is localized peripherally, showing maximum activation along the meningeal tissue lining or dural margins.
+                {% elif latest_prediction.prediction_class == 'pituitary' %}
+                    Activation signals converge near the central base of the skull, tracing sellar/suprasellar mass extensions.
+                {% else %}
+                    Background noise is uniformly distributed across the brain parenchyma, indicating no pathological structural hotspot.
+                {% endif %}
             </div>
         </div>
 
-        <!-- Right Side: Model details / explanations (4 columns) -->
-        <div class="lg:col-span-4 space-y-6">
-            <!-- Training Log Summary -->
+        <!-- Right Column (col-span-7): Advanced Patient-Specific Analytics -->
+        <div class="lg:col-span-7 flex flex-col gap-6">
+            
+            <!-- confidence distribution chart card -->
             <div class="glass-panel p-6 rounded-2xl space-y-4">
                 <h3 class="font-outfit font-bold text-base text-white flex items-center">
-                    <i class="fa-solid fa-receipt text-indigo-400 mr-2.5"></i>Classification Metrics
+                    <i class="fa-solid fa-chart-column text-purple-400 mr-2.5"></i>Class Confidence Distribution (%)
                 </h3>
-                
-                <div class="space-y-3 font-mono text-xs">
-                    <div class="bg-slate-950/80 p-4 rounded-xl border border-slate-900/80 overflow-y-auto max-h-[350px]">
-                        {% if classification_report %}
-                            <pre class="text-slate-300 leading-relaxed">{{ classification_report }}</pre>
-                        {% else %}
-                            <p class="text-slate-500 italic">No metrics generated yet. Run the evaluation script (`evaluate.py`) to compile validation logs.</p>
-                        {% endif %}
-                    </div>
-                </div>
+                <div id="plotly-bar-distribution" class="w-full h-[180px] rounded-xl overflow-hidden bg-slate-950/20"></div>
             </div>
 
-            <!-- Preprocessing Breakdown -->
+            <!-- recovery & recurrence gauges row -->
             <div class="glass-panel p-6 rounded-2xl space-y-4">
                 <h3 class="font-outfit font-bold text-base text-white flex items-center">
-                    <i class="fa-solid fa-sliders text-amber-400 mr-2.5"></i>Preprocessing Pipelines
+                    <i class="fa-solid fa-gauge-high text-cyan-400 mr-2.5"></i>Patient Prognosis Prognostication Models
                 </h3>
-                
-                <ul class="space-y-3 text-xs text-slate-400">
-                    <li class="flex items-start">
-                        <i class="fa-solid fa-circle-check text-blue-500 mr-2 mt-0.5"></i>
-                        <div>
-                            <strong class="text-slate-200 block">Bilateral Noise Filter</strong>
-                            Smooths flat tissue textures while retaining sharp tumor borders/boundaries.
-                        </div>
-                    </li>
-                    <li class="flex items-start">
-                        <i class="fa-solid fa-circle-check text-blue-500 mr-2 mt-0.5"></i>
-                        <div>
-                            <strong class="text-slate-200 block">LAB CLAHE Contrast</strong>
-                            Enhances the luminance channel locally, intensifying hidden soft tissue details.
-                        </div>
-                    </li>
-                    <li class="flex items-start">
-                        <i class="fa-solid fa-circle-check text-blue-500 mr-2 mt-0.5"></i>
-                        <div>
-                            <strong class="text-slate-200 block">Data Augmentation</strong>
-                            Applies random rotations, shifts, and zooms to generalize the CNN and mitigate overfitting.
-                        </div>
-                    </li>
-                </ul>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div id="plotly-gauge-recovery" class="w-full h-[170px] rounded-xl overflow-hidden bg-slate-950/20"></div>
+                    <div id="plotly-gauge-recurrence" class="w-full h-[170px] rounded-xl overflow-hidden bg-slate-950/20"></div>
+                </div>
             </div>
         </div>
     </div>
+
+    <!-- Pathology & Treatment Guidelines Block -->
+    <div class="glass-panel p-6 sm:p-8 rounded-2xl space-y-5">
+        <h3 class="font-outfit font-bold text-lg text-white flex items-center border-b border-slate-800 pb-3">
+            <i class="fa-solid fa-user-doctor text-cyan-400 mr-3"></i>Clinical Decision Guidelines & Treatment Plan
+        </h3>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <!-- Left Card: Characteristics -->
+            <div class="bg-slate-950/60 p-5 rounded-2xl border border-slate-900 space-y-3">
+                <h4 class="font-bold text-slate-200 text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-circle-info text-blue-500"></i>
+                    Pathology & Biological Characteristics
+                </h4>
+                <p class="text-xs text-slate-400 leading-relaxed font-sans">
+                    {% if latest_prediction.prediction_class == 'glioma' %}
+                        Gliomas represent the most common type of primary brain parenchymal tumor, originating in supporting glial cells (astrocytes, oligodendrocytes, or ependymal cells). They are typically infiltrative and characteristically display irregular margins and heterogenous enhancement. High-grade variants (Glioblastoma) often display rapid growth, significant necrotic centers, and surrounding vasogenic edema.
+                    {% elif latest_prediction.prediction_class == 'meningioma' %}
+                        Meningiomas arise from arachnoid cap cells within the meninges (membranes covering the brain and spinal cord). They are typically benign, slow-growing masses (WHO Grade I) that display well-defined, round boundaries. On scans, they demonstrate uniform contrast enhancement and are characterized by a 'dural tail' sign due to attachment.
+                    {% elif latest_prediction.prediction_class == 'pituitary' %}
+                        Pituitary tumors originate in the pituitary gland within the sella turcica at the base of the brain. They are predominantly benign adenomas classified as microadenomas (&lt;10mm) or macroadenomas (&gt;10mm). Macroadenomas can expand superiorly, compressing the optic chiasm and causing visual field defects.
+                    {% else %}
+                        No focal mass effect, abnormal contrast enhancement, or structural shifts are observed in the brain parenchyma. Ventricles are within normal dimensions, and white matter tracks demonstrate typical symmetry. No acute radiological indications are present.
+                    {% endif %}
+                </p>
+            </div>
+            
+            <!-- Right Card: Recommendations -->
+            <div class="bg-slate-950/60 p-5 rounded-2xl border border-slate-900 space-y-3">
+                <h4 class="font-bold text-slate-200 text-sm flex items-center gap-2">
+                    <i class="fa-solid fa-stethoscope text-emerald-500"></i>
+                    Clinical Treatment Plan Guidelines (CDSS)
+                </h4>
+                <p class="text-xs text-slate-400 leading-relaxed font-sans">
+                    {{ latest_prediction.recommendation }}
+                </p>
+            </div>
+        </div>
+    </div>
+
+    <!-- JavaScript to render Plotly patient-specific charts -->
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            // Patient probabilities and prognosis values from backend
+            const probs = {{ latest_prediction.class_probabilities | tojson }};
+            const yLabels = ["Glioma", "Meningioma", "No Tumor", "Pituitary"];
+            
+            // Map backend classes order ["glioma", "meningioma", "notumor", "pituitary"]
+            const predictedClass = "{{ latest_prediction.prediction_class | lower }}";
+            const predictedClassIdx = ["glioma", "meningioma", "notumor", "pituitary"].indexOf(predictedClass);
+            
+            // Generate horizontal bar colors - highlight the predicted class in neon blue
+            const barColors = yLabels.map((l, i) => i === predictedClassIdx ? '#3b82f6' : 'rgba(71, 85, 105, 0.4)');
+            
+            // 1. Horizontal Bar Chart for Class Confidence Distribution
+            const barTrace = {
+                x: probs.map(p => p * 100),
+                y: yLabels,
+                type: 'bar',
+                orientation: 'h',
+                marker: {
+                    color: barColors,
+                    line: { color: 'rgba(59, 130, 246, 0.1)', width: 1 }
+                },
+                text: probs.map(p => (p * 100).toFixed(1) + "%"),
+                textposition: 'inside',
+                insidetextfont: { color: '#ffffff', size: 10, weight: 'bold' }
+            };
+
+            const barLayout = {
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                plot_bgcolor: 'rgba(0,0,0,0)',
+                xaxis: { 
+                    title: 'Probability Score (%)', 
+                    color: '#64748b', 
+                    gridcolor: '#1e293b',
+                    range: [0, 105]
+                },
+                yaxis: { 
+                    color: '#94a3b8', 
+                    gridcolor: 'rgba(0,0,0,0)',
+                    font: { size: 11 }
+                },
+                margin: { l: 85, r: 15, t: 10, b: 35 },
+                showlegend: false
+            };
+
+            Plotly.newPlot('plotly-bar-distribution', [barTrace], barLayout, {responsive: true, displayModeBar: false});
+
+            // 2. Gauge Plot for Recovery Probability
+            const recoveryVal = {{ latest_prediction.recovery_probability }};
+            const recoveryTrace = {
+                type: "indicator",
+                mode: "gauge+number",
+                value: recoveryVal,
+                title: { text: "Recovery Probability (%)", font: { size: 11, color: "#94a3b8" } },
+                number: { font: { size: 24, color: "#10b981", family: "Outfit, sans-serif" }, suffix: "%" },
+                gauge: {
+                    axis: { range: [0, 100], tickwidth: 1, tickcolor: "#64748b", tickfont: { size: 8 } },
+                    bar: { color: "#10b981", thickness: 0.25 },
+                    bgcolor: "rgba(30, 41, 59, 0.3)",
+                    borderwidth: 1.5,
+                    bordercolor: "#334155",
+                    steps: [
+                        { range: [0, 40], color: "rgba(239, 68, 68, 0.08)" },
+                        { range: [40, 75], color: "rgba(245, 158, 11, 0.08)" },
+                        { range: [75, 100], color: "rgba(16, 185, 129, 0.08)" }
+                    ]
+                }
+            };
+
+            const gaugeLayoutCommon = {
+                height: 160,
+                margin: { t: 30, b: 15, l: 30, r: 30 },
+                paper_bgcolor: 'rgba(0,0,0,0)',
+                font: { color: "#94a3b8", family: "Inter, sans-serif" }
+            };
+
+            Plotly.newPlot('plotly-gauge-recovery', [recoveryTrace], gaugeLayoutCommon, {responsive: true, displayModeBar: false});
+
+            // 3. Gauge Plot for Recurrence Risk
+            const recurrenceVal = {{ latest_prediction.recurrence_risk }};
+            const recurrenceTrace = {
+                type: "indicator",
+                mode: "gauge+number",
+                value: recurrenceVal,
+                title: { text: "Recurrence Risk (%)", font: { size: 11, color: "#94a3b8" } },
+                number: { font: { size: 24, color: "#f87171", family: "Outfit, sans-serif" }, suffix: "%" },
+                gauge: {
+                    axis: { range: [0, 100], tickwidth: 1, tickcolor: "#64748b", tickfont: { size: 8 } },
+                    bar: { color: "#ef4444", thickness: 0.25 },
+                    bgcolor: "rgba(30, 41, 59, 0.3)",
+                    borderwidth: 1.5,
+                    bordercolor: "#334155",
+                    steps: [
+                        { range: [0, 30], color: "rgba(16, 185, 129, 0.08)" },
+                        { range: [30, 60], color: "rgba(245, 158, 11, 0.08)" },
+                        { range: [60, 100], color: "rgba(239, 68, 68, 0.08)" }
+                    ]
+                }
+            };
+
+            Plotly.newPlot('plotly-gauge-recurrence', [recurrenceTrace], gaugeLayoutCommon, {responsive: true, displayModeBar: false});
+        });
+    </script>
+
+    {% endif %}
 </div>
 {% endblock %}

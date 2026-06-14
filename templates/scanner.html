@@ -1,186 +1,259 @@
 {% extends 'base.html' %}
 
 {% block content %}
-<div class="space-y-10">
-    <!-- Hero / Title Section -->
-    <div class="text-center space-y-4 max-w-3xl mx-auto">
+<div class="space-y-12">
+    <!-- Hero Header -->
+    <div class="text-center space-y-3 max-w-3xl mx-auto">
         <h1 class="font-outfit font-extrabold text-4xl sm:text-5xl tracking-tight text-white leading-tight">
-            AI-Powered <span class="bg-gradient-to-r from-blue-400 via-indigo-400 to-purple-400 bg-clip-text text-transparent text-glow-blue">Brain Tumor Detection</span>
+            AI-Powered <span class="bg-gradient-to-r from-blue-400 via-indigo-400 to-purple-400 bg-clip-text text-transparent text-glow-blue">MRI Diagnoses</span>
         </h1>
-        <p class="text-slate-400 text-base sm:text-lg">
-            Upload an axial brain MRI scan (T1-weighted, T2-weighted, or FLAIR) to receive instant tumor classification (Glioma, Meningioma, Pituitary, or No Tumor) along with Grad-CAM localization heatmaps.
+        <p class="text-slate-400 text-sm sm:text-base">
+            Upload T1-weighted, T2-weighted, or FLAIR axial brain MRI scans for instant neural classification and Grad-CAM spatial localization.
         </p>
     </div>
 
-    <!-- Main Grid: Scanner & Results -->
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+    <!-- Dribbble-Style Split-Panel Card Wrapper -->
+    <div class="bg-blue-600 p-8 sm:p-12 rounded-[2.5rem] shadow-2xl relative overflow-hidden max-w-5xl mx-auto">
+        <!-- Background decorative circles -->
+        <div class="absolute -top-12 -left-12 w-48 h-48 bg-blue-500/20 rounded-full blur-2xl pointer-events-none"></div>
+        <div class="absolute -bottom-12 -right-12 w-64 h-64 bg-indigo-500/20 rounded-full blur-3xl pointer-events-none"></div>
         
-        <!-- Scanner Module -->
-        <div class="lg:col-span-5 glass-panel p-6 sm:p-8 rounded-2xl relative overflow-hidden">
-            <div class="absolute top-0 right-0 w-24 h-24 bg-indigo-500/5 rounded-full blur-2xl pointer-events-none"></div>
+        <!-- Main Card -->
+        <div class="bg-white rounded-3xl shadow-xl overflow-hidden grid grid-cols-1 md:grid-cols-12 min-h-[420px] relative z-10">
             
-            <h2 class="font-outfit font-bold text-xl text-white mb-6 flex items-center">
-                <i class="fa-solid fa-microscope text-indigo-400 mr-3"></i>MRI Scanner
-            </h2>
-            
-            <form id="scanner-form" action="{{ url_for('scanner') }}" method="POST" enctype="multipart/form-data" class="space-y-6">
-                <!-- Dropzone -->
-                <div id="drop-zone" class="upload-zone rounded-xl p-8 text-center cursor-pointer flex flex-col items-center justify-center space-y-4 min-h-[200px] hover:bg-slate-900/40">
+            <!-- Left Column: Drop & Browse Zone (7 cols) -->
+            <div class="md:col-span-7 p-8 flex flex-col justify-center items-center text-center bg-white">
+                <form id="scanner-form" action="{{ url_for('scanner') }}" method="POST" enctype="multipart/form-data" class="w-full max-w-md space-y-6">
                     <input type="file" id="file-input" name="file" accept=".png,.jpg,.jpeg" class="hidden" required>
                     
-                    <div class="h-14 w-14 rounded-full bg-slate-900/60 border border-slate-800 flex items-center justify-center text-indigo-400 shadow-inner">
-                        <i class="fa-solid fa-cloud-arrow-up text-2xl"></i>
+                    <div id="drop-zone" class="upload-zone rounded-2xl p-10 flex flex-col items-center justify-center space-y-5 cursor-pointer hover:bg-slate-50/50 min-h-[260px]">
+                        <!-- Blue upload icon -->
+                        <div class="h-16 w-16 rounded-full bg-blue-50 flex items-center justify-center text-blue-600 shadow-inner">
+                            <i class="fa-solid fa-arrow-up-from-bracket text-2xl"></i>
+                        </div>
+                        
+                        <!-- Text Prompt -->
+                        <div class="space-y-1">
+                            <p class="text-lg font-semibold text-slate-800">Drag and Drop file</p>
+                            <p class="text-xs text-slate-400">or</p>
+                        </div>
+                        
+                        <!-- Browse Button -->
+                        <button type="button" id="file-select-btn" class="bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm rounded-xl px-8 py-3 transition-all duration-200 shadow-md shadow-blue-500/20">
+                            Browse
+                        </button>
+                    </div>
+                </form>
+            </div>
+            
+            <!-- Right Column: Scan Registry Sidebar (5 cols) -->
+            <div class="md:col-span-5 p-8 bg-slate-50 border-t md:border-t-0 md:border-l border-slate-100 flex flex-col h-full justify-between">
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between border-b border-slate-200/80 pb-3">
+                        <span class="text-xs font-bold text-slate-500 uppercase tracking-wider">Recent Scans</span>
+                        <span class="text-[10px] font-mono text-slate-400">{{ history|length }} Scanned</span>
                     </div>
                     
-                    <!-- Prompt -->
-                    <div id="upload-prompt" class="space-y-1">
-                        <p class="text-sm font-medium text-slate-200">Drag & drop your MRI image here</p>
-                        <p class="text-xs text-slate-500">Supports PNG, JPG, or JPEG (Max 10MB)</p>
-                        <button type="button" id="file-select-btn" class="mt-2 text-xs text-indigo-400 font-semibold hover:text-indigo-300 transition-colors">Or select file from device</button>
-                    </div>
-                    
-                    <!-- File Metadata display -->
-                    <div id="file-info" class="hidden space-y-2">
-                        <div class="inline-flex items-center px-3 py-1 rounded-full bg-indigo-500/10 text-indigo-400 text-xs border border-indigo-500/20">
-                            <i class="fa-solid fa-image mr-2"></i>
-                            <span id="selected-filename" class="max-w-[180px] truncate font-mono">mri_scan.png</span>
-                        </div>
-                        <p class="text-xs text-slate-500 hover:text-indigo-400 transition-colors">Click or drag new file to change selection</p>
-                    </div>
-                </div>
-                
-                <!-- Submit -->
-                <button type="submit" class="w-full py-3 px-4 rounded-xl text-sm font-semibold text-white btn-primary flex items-center justify-center space-x-2">
-                    <i class="fa-solid fa-wand-magic-sparkles"></i>
-                    <span>Analyze Image</span>
-                </button>
-            </form>
-        </div>
-
-        <!-- Prediction Results Module -->
-        <div class="lg:col-span-7 space-y-6">
-            {% if prediction %}
-                <div class="glass-panel p-6 sm:p-8 rounded-2xl space-y-6">
-                    <div class="flex items-center justify-between border-b border-slate-800 pb-4">
-                        <h2 class="font-outfit font-bold text-xl text-white flex items-center">
-                            <i class="fa-solid fa-square-poll-vertical text-emerald-400 mr-3"></i>Analysis Diagnostics
-                        </h2>
-                        <span class="text-xs text-slate-500 font-mono">ID: {{ prediction.original_filename.split('.')[0] }}</span>
-                    </div>
-
-                    <!-- Layout: Image and Class -->
-                    <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-center">
-                        <!-- Left Side: Interactive MRI Display -->
-                        <div class="md:col-span-5 flex flex-col items-center space-y-3">
-                            <div class="relative w-full aspect-square max-w-[200px] rounded-xl overflow-hidden border border-slate-800 bg-slate-950 flex items-center justify-center group">
-                                <!-- Original Image -->
-                                <img id="mri-original" src="{{ url_for('static', filename='uploads/' + prediction.original_filename) }}" alt="Original MRI" class="object-cover w-full h-full">
-                                
-                                <!-- Heatmap Image -->
-                                <img id="mri-heatmap" src="{{ url_for('static', filename='uploads/' + prediction.heatmap_filename) }}" alt="Grad-CAM MRI" class="object-cover w-full h-full hidden">
-                            </div>
-                            
-                            <!-- Toggle Overlay -->
-                            <div class="flex items-center space-x-3 mt-1">
-                                <span class="text-xs text-slate-400">Original</span>
-                                <label class="relative inline-flex items-center cursor-pointer">
-                                    <input type="checkbox" id="toggle-gradcam" class="sr-only peer">
-                                    <div class="w-9 h-5 bg-slate-800 rounded-full peer peer-focus:ring-0 peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[2px] after:bg-slate-300 after:border-slate-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-indigo-600"></div>
-                                </label>
-                                <span class="text-xs text-indigo-400 font-semibold">Grad-CAM Overlay</span>
-                            </div>
-                        </div>
-
-                        <!-- Right Side: Classification Stats -->
-                        <div class="md:col-span-7 space-y-5">
-                            <div>
-                                <span class="text-xs text-slate-500 uppercase tracking-wider font-semibold block mb-1">Diagnostic Output</span>
-                                
-                                {% if prediction.prediction_class == 'glioma' %}
-                                    <div class="inline-flex items-center px-4 py-1.5 rounded-xl bg-red-500/10 text-red-400 border border-red-500/20 font-outfit font-bold text-lg">
-                                        <i class="fa-solid fa-circle-exclamation mr-2"></i>Glioma Tumor
+                    <!-- Scrollable file registry list -->
+                    <div class="space-y-3.5 max-h-[280px] overflow-y-auto pr-1">
+                        {% if history %}
+                            {% for item in history %}
+                                <div class="flex items-center justify-between p-3 bg-white rounded-xl border border-slate-100 shadow-sm hover:border-blue-200 transition-colors">
+                                    <div class="flex items-center space-x-3 truncate">
+                                        <!-- Extension Badge -->
+                                        {% set ext = item.filename.split('.')[-1]|upper %}
+                                        <div class="h-9 w-9 rounded-full border border-blue-100 bg-blue-50/50 flex items-center justify-center text-[10px] font-extrabold text-blue-600 flex-shrink-0">
+                                            {{ ext }}
+                                        </div>
+                                        
+                                        <!-- Name & Metadata -->
+                                        <div class="truncate">
+                                            <p class="text-xs font-bold text-slate-700 truncate" title="{{ item.filename }}">
+                                                {{ item.filename.split('_')[-1] }}
+                                            </p>
+                                            <p class="text-[10px] text-slate-400 font-medium flex items-center gap-1.5 mt-0.5">
+                                                <span>240 KB</span>
+                                                <span class="w-1 h-1 bg-slate-300 rounded-full"></span>
+                                                <span class="font-bold text-blue-500 capitalize">{{ item.prediction_class }}</span>
+                                            </p>
+                                        </div>
                                     </div>
-                                {% elif prediction.prediction_class == 'meningioma' %}
-                                    <div class="inline-flex items-center px-4 py-1.5 rounded-xl bg-amber-500/10 text-amber-400 border border-amber-500/20 font-outfit font-bold text-lg">
-                                        <i class="fa-solid fa-circle-nodes mr-2"></i>Meningioma Tumor
+                                    
+                                    <!-- Status check -->
+                                    <div class="text-blue-500 text-xs pl-2">
+                                        <i class="fa-solid fa-circle-check text-base"></i>
                                     </div>
-                                {% elif prediction.prediction_class == 'pituitary' %}
-                                    <div class="inline-flex items-center px-4 py-1.5 rounded-xl bg-purple-500/10 text-purple-400 border border-purple-500/20 font-outfit font-bold text-lg">
-                                        <i class="fa-solid fa-circle-dot mr-2"></i>Pituitary Tumor
-                                    </div>
-                                {% else %}
-                                    <div class="inline-flex items-center px-4 py-1.5 rounded-xl bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-outfit font-bold text-lg">
-                                        <i class="fa-solid fa-shield-halved mr-2"></i>No Tumor Detected
-                                    </div>
-                                {% endif %}
-                            </div>
-
-                            <!-- Confidence -->
-                            <div class="space-y-2">
-                                <div class="flex justify-between text-sm">
-                                    <span class="text-slate-400">Model Confidence</span>
-                                    <span class="font-bold text-white font-mono">{{ "%.2f"|format(prediction.confidence * 100) }}%</span>
                                 </div>
-                                <div class="w-full bg-slate-800 rounded-full h-3 overflow-hidden border border-slate-900 shadow-inner">
-                                    {% if prediction.prediction_class == 'glioma' %}
-                                        <div class="bg-gradient-to-r from-red-600 to-red-400 h-full rounded-full" style="width: {{ prediction.confidence * 100 }}%"></div>
-                                    {% elif prediction.prediction_class == 'meningioma' %}
-                                        <div class="bg-gradient-to-r from-amber-600 to-amber-400 h-full rounded-full" style="width: {{ prediction.confidence * 100 }}%"></div>
-                                    {% elif prediction.prediction_class == 'pituitary' %}
-                                        <div class="bg-gradient-to-r from-purple-600 to-purple-400 h-full rounded-full" style="width: {{ prediction.confidence * 100 }}%"></div>
-                                    {% else %}
-                                        <div class="bg-gradient-to-r from-emerald-600 to-emerald-400 h-full rounded-full" style="width: {{ prediction.confidence * 100 }}%"></div>
-                                    {% endif %}
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Informational description card -->
-                    <div class="bg-slate-950/60 border border-slate-800/80 rounded-xl p-4 text-sm text-slate-400">
-                        <h4 class="font-bold text-slate-300 font-outfit mb-1.5 flex items-center">
-                            <i class="fa-solid fa-circle-info mr-2 text-indigo-400"></i>
-                            Clinical Description & Localization
-                        </h4>
-                        {% if prediction.prediction_class == 'glioma' %}
-                            <p>Gliomas are primary brain tumors that originate in the glial cells (astrocytes, oligodendrocytes). They are typically infiltrative and display irregular shapes. The Grad-CAM heatmap highlights active internal nodules and surrounding edema zones within the cerebral hemispheres.</p>
-                        {% elif prediction.prediction_class == 'meningioma' %}
-                            <p>Meningiomas arise from the meninges (membranes covering the brain and spinal cord). They are typically slow-growing, benign, well-demarcated round masses. The Grad-CAM heatmap highlights the dural attachment and boundaries of the mass along the outer skull edge.</p>
-                        {% elif prediction.prediction_class == 'pituitary' %}
-                            <p>Pituitary tumors develop in the pituitary gland at the base of the skull (sella turcica). They are most often benign adenomas. The Grad-CAM heatmap shows concentrated activation at the bottom-center of the scan beneath the third ventricle.</p>
+                            {% endfor %}
                         {% else %}
-                            <p>No abnormal space-occupying lesions or structural deformities are detected. The tissue appears symmetrical and typical. The Grad-CAM heatmap shows uniform or low background activation across the brain hemispheres, indicating no specific region of pathological focus.</p>
+                            <div class="text-center py-12 text-slate-400 space-y-2">
+                                <i class="fa-solid fa-folder-open text-2xl text-slate-300"></i>
+                                <p class="text-xs">No scans logged yet</p>
+                            </div>
                         {% endif %}
                     </div>
                 </div>
-            {% else %}
-                <!-- Placeholder when no prediction has run -->
-                <div class="glass-panel p-8 rounded-2xl flex flex-col items-center justify-center text-center space-y-4 min-h-[350px]">
-                    <div class="h-20 w-20 rounded-2xl bg-indigo-500/5 border border-indigo-500/10 flex items-center justify-center text-indigo-400 shadow-inner">
-                        <i class="fa-solid fa-brain text-4xl animate-pulse"></i>
-                    </div>
-                    <div class="max-w-md space-y-2">
-                        <h3 class="font-outfit font-bold text-lg text-white">Diagnostics Awaiting Scan</h3>
-                        <p class="text-sm text-slate-500">Once you select and upload an MRI image, the neural network will evaluate the scan, compile metrics, and output Grad-CAM heatmaps here.</p>
-                    </div>
+                
+                <div class="pt-4 border-t border-slate-200/60 flex items-center justify-between text-[11px] text-slate-400 font-medium">
+                    <span>Database Status: Active</span>
+                    <a href="{{ url_for('scan_logs') }}" class="text-blue-600 font-bold hover:underline">View All Logged Scans &rarr;</a>
                 </div>
-            {% endif %}
+            </div>
+            
         </div>
     </div>
 </div>
 
-<!-- Loader Spinner Overlay -->
+<!-- Mockup 2: Floating Diagnosis Details Modal -->
+{% if prediction %}
+<div id="diagnostic-modal" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/60 backdrop-blur-md p-4 animate-fade-in">
+    <div class="bg-white text-slate-800 rounded-3xl shadow-2xl max-w-2xl w-full overflow-hidden flex flex-col relative transform transition-all duration-300 scale-95 md:scale-100 max-h-[90vh]">
+        
+        <!-- Header -->
+        <div class="px-6 py-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+            <div class="flex items-center space-x-3.5">
+                <!-- Avatar icon -->
+                <div class="h-11 w-11 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 shadow-inner">
+                    <i class="fa-solid fa-user-doctor text-lg"></i>
+                </div>
+                <div>
+                    <!-- Patient ID parsed from filename timestamp or default -->
+                    {% set patient_id = prediction.original_filename.split('_')[0][-6:] if '_' in prediction.original_filename else '1746321' %}
+                    <h3 class="font-outfit font-extrabold text-slate-800 text-sm">Patient No. #{{ patient_id }}</h3>
+                    <p class="text-[10px] font-mono text-slate-400 flex items-center gap-1.5 mt-0.5">
+                        <span class="inline-block w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>
+                        MRI Diagnostic Scan: Completed
+                    </p>
+                </div>
+            </div>
+            
+            <!-- Close Modal -->
+            <button id="modal-close-btn" class="h-8 w-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-400 hover:text-slate-600 transition-colors">
+                <i class="fa-solid fa-xmark text-sm"></i>
+            </button>
+        </div>
+        
+        <!-- Content Area -->
+        <div class="p-6 overflow-y-auto space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+                
+                <!-- Left: MRI display with cross-fade switcher -->
+                <div class="flex flex-col items-center space-y-4">
+                    <div class="relative w-full aspect-square max-w-[240px] rounded-2xl overflow-hidden border border-slate-200/80 bg-slate-950 flex items-center justify-center shadow-inner group">
+                        <!-- Original Image -->
+                        <img id="modal-mri-original" src="{{ url_for('static', filename='uploads/' + prediction.original_filename) }}" alt="Original MRI" class="object-cover w-full h-full absolute inset-0 transition-opacity duration-300 opacity-100">
+                        
+                        <!-- Heatmap Image -->
+                        <img id="modal-mri-heatmap" src="{{ url_for('static', filename='uploads/' + prediction.heatmap_filename) }}" alt="Grad-CAM MRI" class="object-cover w-full h-full absolute inset-0 transition-opacity duration-300 opacity-0 pointer-events-none">
+                    </div>
+                    
+                    <!-- Swap switch -->
+                    <div class="flex items-center space-x-3 bg-slate-100/80 p-1.5 rounded-xl border border-slate-200/60 shadow-inner">
+                        <button id="btn-show-original" class="px-3 py-1 text-[10px] font-bold rounded-lg bg-white text-slate-800 shadow-sm transition-all">Original</button>
+                        <button id="btn-show-heatmap" class="px-3 py-1 text-[10px] font-bold rounded-lg text-slate-400 hover:text-slate-700 transition-all">Grad-CAM Map</button>
+                    </div>
+                </div>
+                
+                <!-- Right: Metadata fields -->
+                <div class="space-y-4">
+                    <span class="text-[10px] text-slate-400 font-bold uppercase tracking-wider block">Diagnostics Summary</span>
+                    
+                    <div class="grid grid-cols-1 gap-3 text-xs">
+                        <div class="flex justify-between py-2 border-b border-slate-100">
+                            <span class="text-slate-400 font-semibold">Diagnosis Output</span>
+                            {% if prediction.prediction_class == 'glioma' %}
+                                <span class="font-extrabold text-red-600 bg-red-50 px-2 py-0.5 rounded-md">Glioma Tumor</span>
+                            {% elif prediction.prediction_class == 'meningioma' %}
+                                <span class="font-extrabold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-md">Meningioma Tumor</span>
+                            {% elif prediction.prediction_class == 'pituitary' %}
+                                <span class="font-extrabold text-purple-600 bg-purple-50 px-2 py-0.5 rounded-md">Pituitary Tumor</span>
+                            {% else %}
+                                <span class="font-extrabold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md font-bold">No Tumor</span>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="flex justify-between py-2 border-b border-slate-100">
+                            <span class="text-slate-400 font-semibold">Confidence Score</span>
+                            <span class="font-bold font-mono text-slate-800">{{ "%.2f"|format(prediction.confidence * 100) }}%</span>
+                        </div>
+                        
+                        <div class="flex justify-between py-2 border-b border-slate-100">
+                            <span class="text-slate-400 font-semibold">Risk Rating</span>
+                            <span class="font-bold {% if prediction.prediction_class == 'glioma' %}text-red-500{% elif prediction.prediction_class == 'notumor' %}text-emerald-500{% else %}text-amber-500{% endif %}">
+                                {{ prediction.risk_level }}
+                            </span>
+                        </div>
+
+                        {% if prediction.prediction_class != 'notumor' %}
+                        <div class="flex justify-between py-2 border-b border-slate-100">
+                            <span class="text-slate-400 font-semibold">Estimated Area</span>
+                            <span class="font-bold font-mono text-slate-800">{{ prediction.tumor_size_cm2 }} cm²</span>
+                        </div>
+                        <div class="flex justify-between py-2 border-b border-slate-100">
+                            <span class="text-slate-400 font-semibold">Estimated Diameter</span>
+                            <span class="font-bold font-mono text-slate-800">{{ prediction.tumor_diameter_mm }} mm</span>
+                        </div>
+                        {% endif %}
+
+                        
+                        <div class="flex justify-between py-2 border-b border-slate-100">
+                            <span class="text-slate-400 font-semibold">Scan Filename</span>
+                            <span class="font-mono text-[10px] text-slate-500 truncate max-w-[150px]" title="{{ prediction.original_filename }}">
+                                {{ prediction.original_filename.split('_')[-1] }}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+                
+            </div>
+            
+            <!-- Description Block -->
+            <div class="bg-slate-50 border border-slate-100 rounded-2xl p-4 text-xs text-slate-500 leading-relaxed space-y-1.5">
+                <h4 class="font-extrabold text-slate-700 flex items-center gap-1.5">
+                    <i class="fa-solid fa-circle-info text-blue-500"></i>
+                    Clinical Information & Localization Findings
+                </h4>
+                {% if prediction.prediction_class == 'glioma' %}
+                    <p>Gliomas originate in glial cells (astrocytes or oligodendrocytes) within brain tissue. They are typically infiltrative with irregular borders. The Grad-CAM heatmap highlights focal regions of metabolic activity/nodules inside the white matter hemispheres.</p>
+                {% elif prediction.prediction_class == 'meningioma' %}
+                    <p>Meningiomas arise from outer meningeal membranes. They are slow-growing, benign, well-demarcated circular masses. The Grad-CAM heatmap highlights active boundaries and dura attachment points along the skull margin.</p>
+                {% elif prediction.prediction_class == 'pituitary' %}
+                    <p>Pituitary tumors develop inside the sella turcica at the base of the skull. They are commonly benign adenomas. The Grad-CAM heatmap registers high activation signals at the base-center region below the third ventricle.</p>
+                {% else %}
+                    <p>No structural lesions, edema, or mass displacement detected. Ventricles and tissue symmetries appear normal. The Grad-CAM heatmap returns low uniform background noise, showing no localized tumor focus.</p>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Footer -->
+        <div class="px-6 py-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
+            <div class="flex items-center space-x-2">
+                <button onclick="window.print()" class="px-3.5 py-2 text-xs font-semibold text-slate-600 hover:text-slate-800 border border-slate-200 bg-white hover:bg-slate-50 rounded-xl transition-all flex items-center gap-1.5">
+                    <i class="fa-solid fa-print"></i>Print Report
+                </button>
+                <a href="{{ url_for('download_report', prediction_id=prediction.id) }}" class="px-3.5 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-750 rounded-xl transition-all flex items-center gap-1.5 shadow-md shadow-blue-500/10">
+                    <i class="fa-solid fa-file-pdf"></i>Download PDF
+                </a>
+            </div>
+
+            <button id="modal-close-action-btn" class="px-6 py-2.5 text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition-all shadow-md shadow-blue-500/10">
+                Close Diagnosis
+            </button>
+        </div>
+        
+    </div>
+</div>
+{% endif %}
+
+<!-- Processing Overlay -->
 <div id="loader-overlay" class="fixed inset-0 bg-slate-950/80 backdrop-blur-md z-[100] hidden items-center justify-center flex-col space-y-4">
     <div class="relative flex items-center justify-center">
-        <!-- Outer circle spinner -->
-        <div class="w-16 h-16 rounded-full border-4 border-slate-800 border-t-indigo-500 animate-spin"></div>
-        <!-- Center brain icon -->
+        <div class="w-16 h-16 rounded-full border-4 border-slate-800 border-t-blue-500 animate-spin"></div>
         <i class="fa-solid fa-brain text-white text-xl absolute"></i>
     </div>
     <div class="text-center space-y-1.5">
         <h3 class="font-outfit font-bold text-lg text-white">Running Neural Inference...</h3>
-        <p class="text-xs text-slate-500 animate-pulse">Applying Bilateral Filter &bull; CLAHE Enhancement &bull; Grad-CAM Mapping</p>
+        <p class="text-xs text-slate-500 animate-pulse">Bilateral Filtering &bull; CLAHE Enhancement &bull; Grad-CAM Mapping</p>
     </div>
 </div>
-
 {% endblock %}
